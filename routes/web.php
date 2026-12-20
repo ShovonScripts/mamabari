@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Storefront\BasketController;
 use App\Http\Controllers\Storefront\CatalogueController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\ComboController;
 use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\NewsletterController;
@@ -31,6 +32,8 @@ Route::get('/shop', [CatalogueController::class, 'index'])->name('shop');
 Route::get('/category/{slug}', [CatalogueController::class, 'category'])->name('category.show');
 Route::get('/search', [CatalogueController::class, 'search'])->name('search');
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+Route::get('/combos', [ComboController::class, 'index'])->name('combos.index');
+Route::post('/combos/{slug}/add', [ComboController::class, 'addToBasket'])->name('combos.add');
 
 // Basket (Guest + Authenticated)
 Route::get('/basket', [BasketController::class, 'index'])->name('basket.index');

@@ -79,6 +79,7 @@ const navLinks = [
     { label: 'Books', href: '/category/books' },
     { label: 'Handicrafts', href: '/category/handicrafts' },
     { label: 'Pantry & Tea', href: '/category/pantry' },
+    { label: 'Combos', href: '/combos' },
 ];
 </script>
 
