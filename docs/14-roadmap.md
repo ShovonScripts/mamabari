@@ -13,10 +13,10 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 ## Phase 1 – Catalogue
 - [x] Migrations/models/factories: vendors, categories, attributes, products, variants, media, tax classes/rates
 - [x] Filament: Categories, Attributes, Products (tabs, variants generator, media), Tax
-- [ ] Seeders with realistic Bangladeshi catalogue
-- [ ] Storefront: category listing, filters, sorting, pagination, product card
-- [ ] Product detail page with gallery, variants, specs, JSON-LD
-- [ ] Search (FULLTEXT) + suggestions
+- [x] Seeders with realistic Bangladeshi catalogue
+- [x] Storefront: category listing, filters, sorting, pagination, product card
+- [x] Product detail page with gallery, variants, specs, JSON-LD
+- [x] Search (FULLTEXT) + suggestions
 
 ## Phase 2 – Customers, Basket, Wishlist
 - [ ] Auth (register/login/reset/verify), customer dashboard shell, addresses
@@ -64,3 +64,4 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 ## Progress notes
 _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 0 complete — Laravel 12 + MySQL (`mamabari` / `mamabari_test`), Inertia + Vue 3 + TS + Tailwind + self-hosted fonts + UI kit, `SettingsService`, `Money`, domain enums, `BasePolicy`, Spatie Permission, and Filament v5 `/admin` with TOTP 2FA.
+- 2026-12-20: Phase 1 complete — Catalogue schema/models/factories, Filament Catalogue & Tax resources + variant generator, Bangladeshi catalogue seeder with local WebP media, storefront listing/filters/sorting, PDP with variants & JSON-LD, and FULLTEXT search + suggestions.

@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\ProductCardResource;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Support\Collection;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProductController extends Controller
+{
+    public function show(string $slug): Response
+    {
+        $product = Product::query()
+            ->active()
+            ->with([
+                'category.parent',
+                'media',
+                'taxClass.rates' => fn ($q) => $q->where('country_code', 'GB')->where('is_active', true),
+                'sizeGuide:id,name,content',
+                'attributes.values',
+                'variants' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
+                'variants.attributeValues.attribute',
+                'relatedProducts' => fn ($q) => $q->active()->with(['category', 'media', 'variants']),
+            ])
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $images = $product->getMedia('gallery')->map(fn ($media): array => [
+            'id' => $media->id,
+            'thumb' => $media->getUrl('thumb'),
+            'card' => $media->getUrl('card'),
+            'large' => $media->getUrl('large'),
+            'alt' => $media->getCustomProperty('alt', $product->name),
+        ])->values()->all();
+
+        // Build variant options grouped by attribute (e.g. Size, Colour)
+        /** @var Collection<int, array{attribute_id: int, name: string, slug: string, values: list<array{id: int, value: string, slug: string, colour_hex: ?string}>}> $variantAttributes */
+        $variantAttributes = $product->variants
+            ->flatMap(fn (ProductVariant $v) => $v->attributeValues)
+            ->unique('id')
+            ->groupBy('attribute_id')
+            ->map(function (Collection $values): array {
+                $first = $values->first();
+                $attr = $first?->attribute;
+
+                return [
+                    'attribute_id' => $attr->id ?? 0,
+                    'name' => $attr->name ?? '',
+                    'slug' => $attr->slug ?? '',
+                    'values' => $values->sortBy('sort_order')->map(fn ($v): array => [
+                        'id' => $v->id,
+                        'value' => $v->value,
+                        'slug' => $v->slug,
+                        'colour_hex' => $v->colour_hex,
+                    ])->values()->all(),
+                ];
+            })
+            ->values();
+
+        $variants = $product->variants->map(fn (ProductVariant $v): array => [
+            'id' => $v->id,
+            'sku' => $v->sku,
+            'price_pence' => $v->effectivePricePence(),
+            'compare_at_price_pence' => $v->compare_at_price_pence ?? $product->compare_at_price_pence,
+            'stock_quantity' => $v->stock_quantity,
+            'label' => $v->label(),
+            'attribute_value_ids' => $v->attributeValues->pluck('id')->values()->all(),
+        ])->values()->all();
+
+        $specs = $product->attributes->map(function ($attr): array {
+            $pivot = $attr->pivot;
+            /** @var ?string $valueLabel */
+            $valueLabel = $pivot?->getAttribute('text_value');
+            /** @var ?int $valueId */
+            $valueId = $pivot?->getAttribute('attribute_value_id');
+            if ($valueLabel === null && $valueId !== null) {
+                $valueLabel = $attr->values->firstWhere('id', $valueId)?->value;
+            }
+
+            return [
+                'name' => $attr->name,
+                'value' => $valueLabel ?? '',
+            ];
+        })->filter(fn (array $s): bool => $s['value'] !== '')->values()->all();
+
+        $taxRateBps = $product->taxClass->rates->first()->rate_bps ?? 2000;
+
+        return Inertia::render('Product/Show', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'type' => $product->type->value,
+                'brand' => $product->brand,
+                'sku' => $product->sku,
+                'short_description' => $product->short_description,
+                'description' => $product->description,
+                'base_price_pence' => $product->base_price_pence,
+                'compare_at_price_pence' => $product->compare_at_price_pence,
+                'track_inventory' => $product->track_inventory,
+                'stock_quantity' => $product->stock_quantity,
+                'low_stock_threshold' => $product->low_stock_threshold,
+                'in_stock' => $product->inStock(),
+                'rating_average' => $product->rating_average,
+                'rating_count' => $product->rating_count,
+                'tax_rate_bps' => $taxRateBps,
+                'meta_title' => $product->meta_title ?: $product->name,
+                'meta_description' => $product->meta_description ?: $product->short_description,
+                'category' => $product->category ? [
+                    'name' => $product->category->name,
+                    'slug' => $product->category->slug,
+                    'parent' => $product->category->parent ? [
+                        'name' => $product->category->parent->name,
+                        'slug' => $product->category->parent->slug,
+                    ] : null,
+                ] : null,
+                'size_guide' => $product->sizeGuide ? [
+                    'name' => $product->sizeGuide->name,
+                    'content' => $product->sizeGuide->content,
+                ] : null,
+                'images' => $images,
+                'variant_attributes' => $variantAttributes,
+                'variants' => $variants,
+                'specs' => $specs,
+            ],
+            'relatedProducts' => ProductCardResource::collection($product->relatedProducts)->resolve(),
+        ]);
+    }
+}

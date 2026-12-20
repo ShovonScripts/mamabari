@@ -8,6 +8,7 @@ use Database\Factories\AttributeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -19,6 +20,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $is_filterable
  * @property bool $is_variant_defining
  * @property int $sort_order
+ * @property-read ?Pivot $pivot
  */
 class Attribute extends Model
 {
