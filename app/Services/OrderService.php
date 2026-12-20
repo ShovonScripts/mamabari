@@ -18,6 +18,7 @@ use App\Models\Shipment;
 use App\Models\ShippingMethod;
 use App\Models\User;
 use App\Services\Payment\PaymentGateway;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
@@ -302,7 +303,7 @@ class OrderService
             $order->statusHistories()->create([
                 'from_status' => $order->status->value,
                 'to_status' => $isFullRefund ? OrderStatus::Refunded->value : $order->status->value,
-                'note' => 'Refund issued: '.\App\Support\Money::ofPence($result->amountPence)->format().($reason ? " ({$reason})" : ''),
+                'note' => 'Refund issued: '.Money::ofPence($result->amountPence)->format().($reason ? " ({$reason})" : ''),
                 'user_id' => $actor?->id,
             ]);
 

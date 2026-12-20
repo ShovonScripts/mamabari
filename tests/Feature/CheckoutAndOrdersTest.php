@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Models\User;
+use App\Services\CartService;
 use App\Services\OrderService;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\PaymentSession;
@@ -120,8 +121,8 @@ it('releases reserved stock when an order is cancelled', function (): void {
     $product = Product::factory()->create(['stock_quantity' => 5, 'status' => ProductStatus::Active]);
     $method = ShippingMethod::query()->where('name', 'Standard UK Delivery')->firstOrFail();
 
-    $cart = app(\App\Services\CartService::class)->resolveCart(null, 'cancel-test');
-    app(\App\Services\CartService::class)->addItem($cart, $product, null, 2);
+    $cart = app(CartService::class)->resolveCart(null, 'cancel-test');
+    app(CartService::class)->addItem($cart, $product, null, 2);
 
     $orderService = app(OrderService::class);
     $order = $orderService->createFromCart($cart, $method, [
