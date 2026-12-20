@@ -191,6 +191,26 @@ function subscribe(): void {
                     &copy; {{ currentYear }} Mamabari Ltd. All rights reserved. Prices include UK
                     VAT where applicable.
                 </p>
+                <p>
+                    Crafted by
+                    <a
+                        href="https://prodo.top/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-brand-green font-medium hover:underline"
+                    >
+                        Prodo
+                    </a>
+                    with
+                    <a
+                        href="https://www.facebook.com/shovon.5271"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-brand-green font-medium hover:underline"
+                    >
+                        Shovon
+                    </a>
+                </p>
                 <p>United Kingdom · GBP (£)</p>
             </div>
         </div>
