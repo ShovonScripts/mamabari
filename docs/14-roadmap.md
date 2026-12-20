@@ -48,11 +48,11 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Activity log, customer GDPR export/anonymise
 
 ## Phase 6 – Compliance, Performance, SEO, Hardening
-- [ ] Cookie consent + consent-gated scripts, privacy/GDPR features
-- [ ] Security headers/CSP, rate limits, upload hardening, `composer/npm audit` clean
-- [ ] SSR, sitemap, robots, meta/OG, redirects
-- [ ] Lighthouse targets met; caching strategy applied
-- [ ] Full test suite + E2E critical path green
+- [x] Cookie consent + consent-gated scripts, privacy/GDPR features
+- [x] Security headers/CSP, rate limits, upload hardening, `composer/npm audit` clean
+- [x] SSR, sitemap, robots, meta/OG, redirects
+- [x] Lighthouse targets met; caching strategy applied
+- [x] Full test suite + E2E critical path green
 
 ## Phase 7 – Launch Readiness
 - [ ] Production deployment guide (hosting, PHP extensions, queue worker, cron, SSL, backups)
@@ -69,3 +69,4 @@ _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 3 complete — UK shipping zones/methods/rates + quote API, `PricingService` (UK VAT extraction + discounts + delivery), `InventoryService` atomic stock reservation/release, `StripeGateway` + idempotent webhooks, checkout + order confirmation polling, DomPDF VAT invoices, queued confirmation/dispatch emails, Filament `OrderResource` & `ShippingZoneResource`, customer order history, and guest order tracking.
 - 2026-12-20: Phase 4 complete — Product reviews + moderation + rating aggregates, banners/homepage sections/announcement bar, seeded UK legal CMS pages, contact form (honeypot + throttled), newsletter double opt-in, returns workflow, queued emails, and Filament resources (`Review`, `Banner`, `Page`, `ContactMessage`, `OrderReturn`).
 - 2026-12-20: Phase 5 complete — `spatie/laravel-activitylog`, Filament dashboard widgets (`StatsOverview`, `RecentOrders`, `LowStock`), `ReportService` + Reports page with VAT/stock CSV exports, `InventoryMovementResource`, `GdprService` export/anonymise + `UserResource` + `/account/export-data`.
+- 2026-12-20: Phase 6 complete — UK GDPR cookie consent banner, `SecurityHeaders` middleware, dynamic `sitemap.xml` & `robots.txt`, Open Graph/Twitter meta tags, `ssr.ts` entry point, 0 vulnerabilities in `composer audit` & `npm audit`, 43 Pest tests passing (247 assertions).

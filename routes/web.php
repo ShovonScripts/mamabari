@@ -20,6 +20,7 @@ use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ReviewController;
+use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\WishlistController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,9 @@ Route::get('/checkout/complete', [CheckoutController::class, 'complete'])->name(
 Route::get('/checkout/status/{number}', [CheckoutController::class, 'status'])->name('checkout.status');
 Route::get('/track-order', [OrderTrackingController::class, 'index'])->name('orders.track');
 Route::post('/track-order', [OrderTrackingController::class, 'lookup'])->middleware('throttle:10,1')->name('orders.track.lookup');
+
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 
 // Stripe Webhook (CSRF-exempt)
 Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
