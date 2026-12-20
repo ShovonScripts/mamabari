@@ -14,7 +14,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -52,33 +51,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): HtmlString => new HtmlString(<<<'HTML'
-<style>
-    .fi-simple-layout {
-        background-color: #26145C !important;
-        background-image: url('/images/hero-nakshi-bg.jpg') !important;
-        background-repeat: repeat !important;
-        background-size: 960px auto !important;
-    }
-    .fi-simple-main {
-        background-color: #FFFDF8 !important;
-        border: 2px solid rgba(232, 197, 110, 0.75) !important;
-        border-radius: 1rem !important;
-        box-shadow: 0 24px 48px -12px rgba(15, 7, 38, 0.55) !important;
-    }
-    .fi-simple-header-heading {
-        font-family: Georgia, serif !important;
-        color: #1C1917 !important;
-    }
-    .fi-body {
-        background-color: #F6EFE2;
-    }
-    .fi-sidebar {
-        background-color: #FFFDF8;
-        border-right: 1px solid #E3D5BE;
-    }
-</style>
-HTML),
+                function (): HtmlString {
+                    $cssPath = public_path('css/mamabari-admin.css');
+                    $version = is_file($cssPath) ? (string) filemtime($cssPath) : '1';
+                    $url = e(asset('css/mamabari-admin.css').'?v='.$version);
+
+                    return new HtmlString('<link rel="stylesheet" href="'.$url.'">');
+                },
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -86,9 +65,7 @@ HTML),
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
