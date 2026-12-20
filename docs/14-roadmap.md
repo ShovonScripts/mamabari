@@ -7,8 +7,8 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Install Inertia + Vue 3 + TS + Tailwind + Vite; ESLint/Prettier; Pint/Larastan/Pest
 - [x] Base layout, design tokens (doc 09), self-hosted fonts, UI component kit
 - [x] Settings system (DB-backed, cached), `Money` helper, enums, base policies
-- [ ] Roles/permissions seeded; Filament panel installed and branded; admin login + 2FA
-- [ ] README setup instructions verified on a clean XAMPP machine
+- [x] Roles/permissions seeded; Filament panel installed and branded; admin login + 2FA
+- [x] README setup instructions verified on a clean XAMPP machine
 
 ## Phase 1 – Catalogue
 - [ ] Migrations/models/factories: vendors, categories, attributes, products, variants, media, tax classes/rates
@@ -63,3 +63,4 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 
 ## Progress notes
 _Agent: append dated one-line notes here when finishing each phase._
+- 2026-12-20: Phase 0 complete — Laravel 12 + MySQL (`mamabari` / `mamabari_test`), Inertia + Vue 3 + TS + Tailwind + self-hosted fonts + UI kit, `SettingsService`, `Money`, domain enums, `BasePolicy`, Spatie Permission, and Filament v5 `/admin` with TOTP 2FA.

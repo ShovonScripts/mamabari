@@ -34,3 +34,14 @@ Premium UK-focused e-commerce marketplace for Bangladeshi books, clothing, jewel
 | 15 | `docs/15-local-setup-xampp.md` | XAMPP setup and commands |
 | 16 | `docs/16-multivendor-readiness.md` | Preparing for future multi-vendor |
 | 17 | `docs/17-decisions-log.md` | Decisions made and open questions |
+
+## Local setup (XAMPP)
+
+See [docs/15-local-setup-xampp.md](docs/15-local-setup-xampp.md) for full details. Quick start:
+
+1. Create MySQL databases `mamabari` and `mamabari_test` (`utf8mb4_unicode_ci`).
+2. `composer install`
+3. `cp .env.example .env && php artisan key:generate` (set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before seeding).
+4. `php artisan migrate --seed && php artisan storage:link`
+5. `npm install && npm run build` (or `npm run dev` alongside `php artisan serve`).
+6. Admin panel: `/admin` (supports TOTP 2FA from your profile).
