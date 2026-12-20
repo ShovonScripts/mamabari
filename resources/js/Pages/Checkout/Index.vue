@@ -92,19 +92,23 @@ watch(postcode, (val) => {
     if (val.trim().length < 3) return;
 
     quoteTimer = setTimeout(async () => {
-        const res = await fetch(
-            `/api/v1/shipping/quote?postcode=${encodeURIComponent(val.trim())}`,
-            { headers: { Accept: 'application/json' } },
-        );
-        if (res.ok) {
-            const payload = (await res.json()) as { data: ShippingQuote[] };
-            quotes.value = payload.data;
-            if (
-                quotes.value.length > 0 &&
-                !quotes.value.some((q) => q.id === selectedMethodId.value)
-            ) {
-                selectedMethodId.value = quotes.value[0].id;
+        try {
+            const res = await fetch(
+                `/api/v1/shipping/quote?postcode=${encodeURIComponent(val.trim())}`,
+                { headers: { Accept: 'application/json' } },
+            );
+            if (res.ok) {
+                const payload = (await res.json()) as { data: ShippingQuote[] };
+                quotes.value = payload.data;
+                if (
+                    quotes.value.length > 0 &&
+                    !quotes.value.some((q) => q.id === selectedMethodId.value)
+                ) {
+                    selectedMethodId.value = quotes.value[0].id;
+                }
             }
+        } catch {
+            // Keep existing quotes if transient network error occurs
         }
     }, 350);
 });

@@ -59,6 +59,8 @@ watch(searchQuery, (term) => {
                 const payload = (await response.json()) as { data: typeof suggestions.value };
                 suggestions.value = payload.data;
             }
+        } catch {
+            suggestions.value = { products: [], categories: [] };
         } finally {
             isSearching.value = false;
         }

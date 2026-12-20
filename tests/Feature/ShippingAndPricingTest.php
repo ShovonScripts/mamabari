@@ -68,3 +68,16 @@ it('calculates VAT extraction, coupon discount, and delivery in PricingService',
         ->and($calc['total_pence'])->toBe(12600)
         ->and($calc['tax_pence'])->toBeGreaterThan(0);
 });
+
+it('serves shipping quotes via the API endpoint for guests without session errors', function (): void {
+    $this->seed(ShippingSeeder::class);
+
+    $response = $this->getJson('/api/v1/shipping/quote?postcode=E1%206RF');
+
+    $response->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                ['id', 'name', 'zone_name', 'price_pence', 'is_free'],
+            ],
+        ]);
+});
