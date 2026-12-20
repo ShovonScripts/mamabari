@@ -11,8 +11,8 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] README setup instructions verified on a clean XAMPP machine
 
 ## Phase 1 – Catalogue
-- [ ] Migrations/models/factories: vendors, categories, attributes, products, variants, media, tax classes/rates
-- [ ] Filament: Categories, Attributes, Products (tabs, variants generator, media), Tax
+- [x] Migrations/models/factories: vendors, categories, attributes, products, variants, media, tax classes/rates
+- [x] Filament: Categories, Attributes, Products (tabs, variants generator, media), Tax
 - [ ] Seeders with realistic Bangladeshi catalogue
 - [ ] Storefront: category listing, filters, sorting, pagination, product card
 - [ ] Product detail page with gallery, variants, specs, JSON-LD
