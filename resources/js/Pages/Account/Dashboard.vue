@@ -50,6 +50,12 @@ function updateProfile(): void {
                         Overview &amp; Profile
                     </Link>
                     <Link
+                        href="/account/orders"
+                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
+                    >
+                        My Orders
+                    </Link>
+                    <Link
                         href="/account/addresses"
                         class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
                     >

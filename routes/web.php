@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\DashboardController;
+use App\Http\Controllers\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Storefront\BasketController;
 use App\Http\Controllers\Storefront\CatalogueController;
+use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\WishlistController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Storefront Catalogue
@@ -29,6 +33,17 @@ Route::patch('/basket/items/{item}', [BasketController::class, 'update'])->name(
 Route::delete('/basket/items/{item}', [BasketController::class, 'destroy'])->name('basket.items.destroy');
 Route::post('/basket/coupon', [BasketController::class, 'applyCoupon'])->name('basket.coupon.apply');
 Route::delete('/basket/coupon', [BasketController::class, 'removeCoupon'])->name('basket.coupon.remove');
+
+// Checkout & Order Tracking
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::get('/checkout/complete', [CheckoutController::class, 'complete'])->name('checkout.complete');
+Route::get('/checkout/status/{number}', [CheckoutController::class, 'status'])->name('checkout.status');
+Route::get('/track-order', [OrderTrackingController::class, 'index'])->name('orders.track');
+Route::post('/track-order', [OrderTrackingController::class, 'lookup'])->middleware('throttle:10,1')->name('orders.track.lookup');
+
+// Stripe Webhook (CSRF-exempt)
+Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
 
 // Authentication
 Route::middleware('guest')->group(function (): void {
@@ -66,5 +81,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/addresses', [AddressController::class, 'store'])->name('addresses.store');
         Route::patch('/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');
         Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
+        Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{number}/invoice', [AccountOrderController::class, 'invoice'])->name('orders.invoice');
     });
 });
