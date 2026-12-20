@@ -40,35 +40,51 @@ const culturalPillars = [
     },
 ];
 
-function categoryStyle(slug: string): { card: string; accent: string; bn: string } {
+function categoryStyle(slug: string): {
+    paper: string;
+    tape: string;
+    tilt: string;
+    accent: string;
+    bn: string;
+} {
     switch (slug) {
         case 'clothing':
             return {
-                card: 'bg-gradient-to-br from-[#0B5D3B]/10 via-paper to-[#DFC7A3]/40 border-[#0B5D3B]/30 hover:border-[#0B5D3B]',
+                paper: 'bg-[#F8F3E6]',
+                tape: 'bg-[#0B5D3B]/75 -rotate-3',
+                tilt: '-rotate-[1.4deg]',
                 accent: 'text-brand-green',
                 bn: 'পোশাক ও শাড়ি',
             };
         case 'books':
             return {
-                card: 'bg-gradient-to-br from-[#1B365D]/12 via-paper to-[#E7EDF5]/70 border-[#1B365D]/30 hover:border-[#1B365D]',
+                paper: 'bg-[#F2EFE7]',
+                tape: 'bg-[#1B365D]/75 rotate-2',
+                tilt: 'rotate-[1.1deg]',
                 accent: 'text-brand-indigo',
                 bn: 'বাংলা ও ইংরেজি বই',
             };
         case 'handicrafts':
             return {
-                card: 'bg-gradient-to-br from-[#A84A2C]/12 via-paper to-[#F3E7D3]/70 border-[#A84A2C]/30 hover:border-[#A84A2C]',
+                paper: 'bg-[#F6EDE0]',
+                tape: 'bg-[#A84A2C]/75 -rotate-2',
+                tilt: '-rotate-[1deg]',
                 accent: 'text-brand-terracotta',
                 bn: 'কারু ও হস্তশিল্প',
             };
         case 'pantry':
             return {
-                card: 'bg-gradient-to-br from-[#C9932B]/16 via-paper to-[#FAF1DB]/80 border-[#C9932B]/40 hover:border-[#C9932B]',
+                paper: 'bg-[#FBF3DC]',
+                tape: 'bg-[#C9932B]/80 rotate-3',
+                tilt: 'rotate-[1.5deg]',
                 accent: 'text-[#8B6116]',
                 bn: 'বাংলার স্বাদ ও চা',
             };
         default:
             return {
-                card: 'bg-paper border-line hover:border-brand-gold',
+                paper: 'bg-[#FFFDF8]',
+                tape: 'bg-[#C9932B]/70 -rotate-1',
+                tilt: 'rotate-0',
                 accent: 'text-brand-green',
                 bn: 'সংগ্রহ',
             };
@@ -156,23 +172,58 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                 </Link>
             </div>
 
-            <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
                 <Link
                     v-for="cat in categories"
                     :key="cat.slug"
                     :href="`/category/${cat.slug}`"
                     :class="[
-                        'rounded-2xl border p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
-                        categoryStyle(cat.slug).card,
+                        'group relative block transition-transform duration-200 hover:z-10 hover:-translate-y-1.5 hover:rotate-0',
+                        categoryStyle(cat.slug).tilt,
                     ]"
                 >
-                    <p :class="['text-xs font-semibold', categoryStyle(cat.slug).accent]">
-                        {{ categoryStyle(cat.slug).bn }}
-                    </p>
-                    <h3 class="text-ink mt-1.5 font-serif text-xl font-semibold">{{ cat.name }}</h3>
-                    <p v-if="cat.description" class="mt-2 line-clamp-2 text-sm text-stone-600">
-                        {{ cat.description }}
-                    </p>
+                    <!-- Washi / masking tape strip -->
+                    <span
+                        :class="[
+                            'pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-16 -translate-x-1/2 opacity-90 shadow-xs transition-transform duration-200 group-hover:scale-105',
+                            categoryStyle(cat.slug).tape,
+                        ]"
+                        aria-hidden="true"
+                    />
+
+                    <!-- Torn / handmade paper piece -->
+                    <div
+                        :class="[
+                            'paper-piece flex h-full min-h-[168px] flex-col p-6 pt-8',
+                            categoryStyle(cat.slug).paper,
+                        ]"
+                    >
+                        <p
+                            :class="[
+                                'text-xs font-semibold tracking-wide',
+                                categoryStyle(cat.slug).accent,
+                            ]"
+                        >
+                            {{ categoryStyle(cat.slug).bn }}
+                        </p>
+                        <h3 class="text-ink mt-2 font-serif text-2xl leading-tight font-semibold">
+                            {{ cat.name }}
+                        </h3>
+                        <p
+                            v-if="cat.description"
+                            class="mt-2.5 line-clamp-3 text-sm leading-relaxed text-stone-600"
+                        >
+                            {{ cat.description }}
+                        </p>
+                        <span
+                            :class="[
+                                'mt-auto pt-4 text-xs font-semibold underline decoration-dotted underline-offset-4',
+                                categoryStyle(cat.slug).accent,
+                            ]"
+                        >
+                            Browse collection
+                        </span>
+                    </div>
                 </Link>
             </div>
         </section>
