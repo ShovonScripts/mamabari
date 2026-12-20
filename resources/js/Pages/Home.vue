@@ -80,11 +80,11 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
     <StorefrontLayout>
         <Head title="Bangladeshi Craft, Literature &amp; Clothing in the UK" />
 
-        <!-- Festive Alpona Hero Band -->
-        <section class="bg-alpona-hero relative overflow-hidden text-[#FFFDF8]">
+        <!-- Warm Alpona Parchment Hero Band (solid heritage tone, no gradient) -->
+        <section class="bg-alpona-hero border-brand-gold/40 relative overflow-hidden border-b">
             <!-- Large symmetrical Alpona Mandala SVG background motif -->
             <svg
-                class="pointer-events-none absolute -top-24 -right-24 h-[460px] w-[460px] opacity-20 sm:h-[580px] sm:w-[580px]"
+                class="pointer-events-none absolute -top-20 -right-20 h-[440px] w-[440px] opacity-30 sm:h-[560px] sm:w-[560px]"
                 viewBox="0 0 400 400"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -94,62 +94,62 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                     cx="200"
                     cy="200"
                     r="185"
-                    stroke="#E8C56E"
-                    stroke-width="1.5"
+                    stroke="#A84A2C"
+                    stroke-width="1.4"
                     stroke-dasharray="6 6"
                 />
-                <circle cx="200" cy="200" r="150" stroke="#FFFDF8" stroke-width="1.5" />
-                <circle cx="200" cy="200" r="110" stroke="#E8C56E" stroke-width="1.5" />
-                <circle cx="200" cy="200" r="65" stroke="#FFFDF8" stroke-width="1.5" />
+                <circle cx="200" cy="200" r="150" stroke="#C9932B" stroke-width="1.5" />
+                <circle cx="200" cy="200" r="110" stroke="#0B5D3B" stroke-width="1.2" />
+                <circle cx="200" cy="200" r="65" stroke="#A84A2C" stroke-width="1.4" />
                 <g v-for="n in 12" :key="n" :transform="`rotate(${(n - 1) * 30} 200 200)`">
                     <path
                         d="M200 22 C214 58, 224 72, 200 105 C176 72, 186 58, 200 22 Z"
-                        stroke="#E8C56E"
-                        stroke-width="1.4"
-                        fill="#E8C56E"
-                        fill-opacity="0.14"
+                        stroke="#A84A2C"
+                        stroke-width="1.3"
+                        fill="#C9932B"
+                        fill-opacity="0.16"
                     />
                     <path
                         d="M200 95 C210 120, 214 132, 200 155 C186 132, 190 120, 200 95 Z"
-                        stroke="#FFFDF8"
+                        stroke="#0B5D3B"
                         stroke-width="1.1"
                     />
-                    <circle cx="200" cy="14" r="3.5" fill="#E8C56E" />
+                    <circle cx="200" cy="14" r="3.5" fill="#B92B27" />
                 </g>
             </svg>
 
             <!-- Soft bottom corner flourish -->
             <svg
-                class="pointer-events-none absolute -bottom-16 -left-16 h-64 w-64 opacity-15"
+                class="pointer-events-none absolute -bottom-16 -left-16 h-60 w-60 opacity-20"
                 viewBox="0 0 200 200"
                 fill="none"
                 aria-hidden="true"
             >
-                <circle cx="100" cy="100" r="88" stroke="#E8C56E" stroke-width="2" />
+                <circle cx="100" cy="100" r="88" stroke="#A84A2C" stroke-width="1.6" />
                 <circle
                     cx="100"
                     cy="100"
                     r="56"
-                    stroke="#FFFDF8"
-                    stroke-width="1.5"
+                    stroke="#C9932B"
+                    stroke-width="1.4"
                     stroke-dasharray="4 4"
                 />
             </svg>
 
             <div class="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
                 <div class="max-w-2xl">
-                    <p class="text-brand-gold-light text-sm font-medium tracking-wide">
+                    <p class="text-brand-terracotta text-sm font-semibold tracking-wide">
                         বাংলার ঐতিহ্য, সাহিত্য ও আলপনার রঙ · UK Boutique
                     </p>
                     <h1
-                        class="mt-3 font-serif text-4xl font-semibold tracking-tight text-[#FFFDF8] sm:text-5xl lg:text-6xl"
+                        class="text-ink mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl"
                     >
                         {{
                             heroBanner?.title ??
                             'Bangladeshi heritage, curated for modern UK homes.'
                         }}
                     </h1>
-                    <p class="mt-5 max-w-xl text-base leading-relaxed text-[#F3E7D3] sm:text-lg">
+                    <p class="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
                         {{
                             heroBanner?.subtitle ??
                             'Discover handwoven Jamdani sarees, breathable cotton Panjabis, Bengali and English literature, terracotta crafts, and Sylheti teas — all held in UK stock.'
@@ -157,10 +157,7 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                     </p>
                     <div class="mt-8 flex flex-wrap gap-3">
                         <Link :href="heroBanner?.cta_url ?? '/shop'">
-                            <UiButton
-                                size="lg"
-                                class="!bg-[#C9932B] !text-[#1C1917] hover:!bg-[#E8C56E]"
-                            >
+                            <UiButton size="lg">
                                 {{ heroBanner?.cta_label ?? 'Explore the catalogue' }}
                             </UiButton>
                         </Link>
@@ -168,7 +165,7 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                             <UiButton
                                 variant="secondary"
                                 size="lg"
-                                class="!border-[#E8C56E]/70 !bg-transparent !text-[#FFFDF8] hover:!bg-white/10"
+                                class="!border-brand-indigo/40 !bg-paper !text-brand-indigo hover:!bg-brand-indigo-soft"
                             >
                                 বাংলা সাহিত্য · Books
                             </UiButton>

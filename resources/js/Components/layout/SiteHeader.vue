@@ -83,7 +83,7 @@ const navLinks = [
 <template>
     <div
         v-if="page.props.announcementBar"
-        class="bg-gradient-to-r from-[#083B27] via-[#0B5D3B] to-[#8F2822] text-[#FFFDF8]"
+        class="bg-brand-green border-brand-gold/40 border-b text-[#FFFDF8]"
     >
         <div
             class="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-sm"
@@ -91,11 +91,6 @@ const navLinks = [
             {{ page.props.announcementBar }}
         </div>
     </div>
-
-    <div
-        class="h-1 w-full bg-gradient-to-r from-[#B92B27] via-[#C9932B] to-[#0B5D3B]"
-        aria-hidden="true"
-    />
 
     <header class="border-line bg-paper/95 sticky top-0 z-40 border-b backdrop-blur-sm">
         <div

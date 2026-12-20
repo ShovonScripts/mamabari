@@ -19,12 +19,7 @@ function subscribe(): void {
 </script>
 
 <template>
-    <footer class="border-brand-gold/50 mt-auto border-t-2 bg-[#F3E7D3]">
-        <!-- Rich Alpona / Pohela Boishakh multicolour band -->
-        <div
-            class="h-1.5 w-full bg-gradient-to-r from-[#0B5D3B] via-[#C9932B] to-[#B92B27]"
-            aria-hidden="true"
-        />
+    <footer class="border-brand-gold/50 mt-auto border-t bg-[#F3E7D3]">
         <!-- Subtle nakshi-kantha inspired geometric divider -->
         <div
             class="border-brand-gold/30 flex h-4 w-full items-center justify-center overflow-hidden border-b bg-[#EFE1C8]"
