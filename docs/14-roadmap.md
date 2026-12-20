@@ -1,0 +1,65 @@
+# 14 – Development Roadmap (Source of Truth for Progress)
+
+Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead.
+
+## Phase 0 – Foundations
+- [ ] Create Laravel project, configure MySQL (`mamabari`, `mamabari_test`), `.env.example`
+- [ ] Install Inertia + Vue 3 + TS + Tailwind + Vite; ESLint/Prettier; Pint/Larastan/Pest
+- [ ] Base layout, design tokens (doc 09), self-hosted fonts, UI component kit
+- [ ] Settings system (DB-backed, cached), `Money` helper, enums, base policies
+- [ ] Roles/permissions seeded; Filament panel installed and branded; admin login + 2FA
+- [ ] README setup instructions verified on a clean XAMPP machine
+
+## Phase 1 – Catalogue
+- [ ] Migrations/models/factories: vendors, categories, attributes, products, variants, media, tax classes/rates
+- [ ] Filament: Categories, Attributes, Products (tabs, variants generator, media), Tax
+- [ ] Seeders with realistic Bangladeshi catalogue
+- [ ] Storefront: category listing, filters, sorting, pagination, product card
+- [ ] Product detail page with gallery, variants, specs, JSON-LD
+- [ ] Search (FULLTEXT) + suggestions
+
+## Phase 2 – Customers, Basket, Wishlist
+- [ ] Auth (register/login/reset/verify), customer dashboard shell, addresses
+- [ ] Basket (guest + user), mini-basket drawer, merge on login
+- [ ] Wishlist
+- [ ] Coupons (admin + application logic)
+- [ ] Stock validation across basket/checkout
+
+## Phase 3 – Checkout, Payments, Orders
+- [ ] Shipping zones/methods/rates (admin + quote service) + free-shipping rules
+- [ ] `PricingService` with VAT + discounts + shipping; invoice numbering
+- [ ] Checkout flow + order creation + stock reservation
+- [ ] Stripe PaymentIntent, Payment Element, webhooks, idempotency
+- [ ] Order confirmation page, emails, invoice PDF
+- [ ] Admin Orders: status flow, shipments + tracking, notes, refunds
+- [ ] Customer order history, tracking timeline, guest tracking
+
+## Phase 4 – Engagement and Content
+- [ ] Reviews + moderation + rating aggregates
+- [ ] Banners, homepage sections builder, announcement bar
+- [ ] CMS pages (legal/info) with seeded templates, contact form, newsletter double opt-in
+- [ ] Returns & refunds workflow (customer + admin)
+- [ ] Notifications (all in doc 08)
+
+## Phase 5 – Admin Intelligence
+- [ ] Dashboard widgets
+- [ ] Reports (sales, VAT, products, coupons, stock) + exports
+- [ ] Inventory screens, movements, low-stock alerts, CSV import/export
+- [ ] Activity log, customer GDPR export/anonymise
+
+## Phase 6 – Compliance, Performance, SEO, Hardening
+- [ ] Cookie consent + consent-gated scripts, privacy/GDPR features
+- [ ] Security headers/CSP, rate limits, upload hardening, `composer/npm audit` clean
+- [ ] SSR, sitemap, robots, meta/OG, redirects
+- [ ] Lighthouse targets met; caching strategy applied
+- [ ] Full test suite + E2E critical path green
+
+## Phase 7 – Launch Readiness
+- [ ] Production deployment guide (hosting, PHP extensions, queue worker, cron, SSL, backups)
+- [ ] Stripe live-mode checklist and webhook setup
+- [ ] Email provider (SPF/DKIM/DMARC) configured
+- [ ] Final manual QA (doc 13), legal content reviewed by owner
+- [ ] Handover guide for the owner: "How to add a product / process an order / refund"
+
+## Progress notes
+_Agent: append dated one-line notes here when finishing each phase._
