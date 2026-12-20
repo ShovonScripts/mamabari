@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('account')->name('account.')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::patch('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
+        Route::get('/export-data', [DashboardController::class, 'exportData'])->name('export-data');
         Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::post('/addresses', [AddressController::class, 'store'])->name('addresses.store');
         Route::patch('/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');

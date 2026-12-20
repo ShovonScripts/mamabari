@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
+use App\Services\GdprService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,5 +47,17 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('success', 'Your profile details have been updated.');
+    }
+
+    public function exportData(Request $request, GdprService $gdpr): JsonResponse
+    {
+        $user = $request->user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        return response()
+            ->json($gdpr->exportUserData($user))
+            ->header('Content-Disposition', 'attachment; filename="mamabari-my-data.json"');
     }
 }
