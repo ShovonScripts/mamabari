@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Heart } from 'lucide-vue-next';
+import { Heart, ShoppingBag } from 'lucide-vue-next';
 import type { ProductCardItem } from '@/types/catalogue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiPriceTag from '@/Components/ui/UiPriceTag.vue';
@@ -13,15 +13,37 @@ const props = defineProps<{
 
 const page = usePage<{ wishlistIds: number[] }>();
 const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
+const adding = ref(false);
 
 function toggleWishlist(): void {
     router.post(`/wishlist/${props.product.id}`, {}, { preserveScroll: true });
+}
+
+function quickAdd(): void {
+    if (!props.product.in_stock || props.product.type !== 'simple') {
+        return;
+    }
+
+    adding.value = true;
+    router.post(
+        '/basket/items',
+        {
+            product_id: props.product.id,
+            quantity: 1,
+        },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                adding.value = false;
+            },
+        },
+    );
 }
 </script>
 
 <template>
     <article
-        class="border-line bg-paper group flex flex-col overflow-hidden rounded-xl border transition-shadow duration-200 hover:shadow-md"
+        class="border-line bg-paper hover:border-brand-gold group flex flex-col overflow-hidden rounded-2xl border shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
     >
         <Link
             :href="`/product/${product.slug}`"
@@ -34,7 +56,7 @@ function toggleWishlist(): void {
                 width="600"
                 height="750"
                 loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
             />
             <img
                 v-if="product.hover_image_url"
@@ -53,18 +75,22 @@ function toggleWishlist(): void {
             </div>
 
             <!-- Badges -->
-            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5">
-                <UiBadge v-if="product.discount_percent" variant="red">
+            <div class="absolute top-3 left-3 flex flex-col gap-1.5">
+                <UiBadge v-if="product.discount_percent" variant="red" class="shadow-2xs">
                     -{{ product.discount_percent }}%
                 </UiBadge>
-                <UiBadge v-if="!product.in_stock" variant="neutral">Out of stock</UiBadge>
-                <UiBadge v-else-if="product.is_low_stock" variant="gold">Low stock</UiBadge>
-                <UiBadge v-else-if="product.is_new" variant="green">New</UiBadge>
+                <UiBadge v-if="!product.in_stock" variant="neutral" class="shadow-2xs">
+                    Out of stock
+                </UiBadge>
+                <UiBadge v-else-if="product.is_low_stock" variant="gold" class="shadow-2xs">
+                    Low stock
+                </UiBadge>
+                <UiBadge v-else-if="product.is_new" variant="green" class="shadow-2xs">New</UiBadge>
             </div>
 
             <button
                 type="button"
-                class="bg-paper/90 text-ink hover:text-brand-red absolute top-2.5 right-2.5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-xs transition-colors"
+                class="bg-paper/95 text-ink hover:text-brand-red border-line/80 absolute top-3 right-3 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-colors"
                 :aria-label="isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'"
                 @click.prevent="toggleWishlist"
             >
@@ -79,7 +105,7 @@ function toggleWishlist(): void {
             <Link
                 v-if="product.category"
                 :href="`/category/${product.category.slug}`"
-                class="hover:text-brand-green text-xs font-medium tracking-wide text-stone-600 uppercase"
+                class="text-brand-terracotta hover:text-brand-green text-xs font-medium tracking-wide"
             >
                 {{ product.category.name }}
             </Link>
@@ -91,7 +117,7 @@ function toggleWishlist(): void {
                 {{ product.name }}
             </Link>
 
-            <div class="mt-2">
+            <div class="mt-2 min-h-[18px]">
                 <UiRating
                     v-if="product.rating_count > 0"
                     :rating="product.rating_average"
@@ -99,11 +125,32 @@ function toggleWishlist(): void {
                 />
             </div>
 
-            <div class="mt-auto pt-3">
+            <div
+                class="border-line/70 mt-auto flex items-center justify-between gap-2 border-t pt-3"
+            >
                 <UiPriceTag
                     :price-pence="product.base_price_pence"
                     :compare-at-pence="product.compare_at_price_pence"
                 />
+
+                <button
+                    v-if="product.in_stock && product.type === 'simple'"
+                    type="button"
+                    :disabled="adding"
+                    class="bg-brand-green hover:bg-brand-green-dark inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white transition-colors disabled:opacity-50"
+                    :aria-label="`Add ${product.name} to basket`"
+                    @click="quickAdd"
+                >
+                    <ShoppingBag class="h-3.5 w-3.5" />
+                    <span>Add</span>
+                </button>
+                <Link
+                    v-else-if="product.in_stock"
+                    :href="`/product/${product.slug}`"
+                    class="border-brand-indigo/30 bg-brand-indigo-soft text-brand-indigo hover:bg-brand-indigo inline-flex h-9 items-center rounded-lg border px-3 text-xs font-semibold transition-colors hover:text-white"
+                >
+                    Options
+                </Link>
             </div>
         </div>
     </article>

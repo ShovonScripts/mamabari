@@ -35,16 +35,16 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
     <aside class="space-y-6">
         <!-- Categories -->
         <div>
-            <h3 class="text-ink text-sm font-semibold tracking-wider uppercase">Categories</h3>
-            <ul class="mt-3 space-y-1.5 text-sm">
+            <h3 class="text-ink font-serif text-base font-semibold">Categories</h3>
+            <ul class="mt-3 space-y-1 text-sm">
                 <li>
                     <Link
                         href="/shop"
                         :class="[
-                            'block rounded-md px-2 py-1 transition-colors',
+                            'flex min-h-[38px] items-center rounded-lg px-3 py-1.5 transition-colors',
                             !activeCategorySlug
-                                ? 'bg-brand-green-soft text-brand-green font-medium'
-                                : 'hover:text-ink text-stone-600',
+                                ? 'bg-[#1E104A] font-semibold text-[#FFFDF8]'
+                                : 'hover:bg-sand hover:text-ink text-stone-600',
                         ]"
                     >
                         All products
@@ -54,23 +54,26 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                     <Link
                         :href="`/category/${cat.slug}`"
                         :class="[
-                            'block rounded-md px-2 py-1 transition-colors',
+                            'flex min-h-[38px] items-center rounded-lg px-3 py-1.5 transition-colors',
                             activeCategorySlug === cat.slug
-                                ? 'bg-brand-green-soft text-brand-green font-medium'
-                                : 'hover:text-ink text-stone-600',
+                                ? 'bg-brand-green font-semibold text-white'
+                                : 'hover:bg-sand hover:text-ink text-stone-600',
                         ]"
                     >
                         {{ cat.name }}
                     </Link>
-                    <ul v-if="cat.children && cat.children.length > 0" class="mt-1 ml-3 space-y-1">
+                    <ul
+                        v-if="cat.children && cat.children.length > 0"
+                        class="border-line mt-1 ml-3 space-y-0.5 border-l pl-2"
+                    >
                         <li v-for="child in cat.children" :key="child.slug">
                             <Link
                                 :href="`/category/${child.slug}`"
                                 :class="[
-                                    'block rounded-md px-2 py-1 text-xs transition-colors',
+                                    'flex min-h-[34px] items-center rounded-md px-2.5 py-1 text-xs transition-colors',
                                     activeCategorySlug === child.slug
-                                        ? 'bg-brand-green-soft text-brand-green font-medium'
-                                        : 'hover:text-ink text-stone-600',
+                                        ? 'bg-brand-green-soft text-brand-green font-semibold'
+                                        : 'hover:bg-sand hover:text-ink text-stone-600',
                                 ]"
                             >
                                 {{ child.name }}
@@ -85,7 +88,7 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
 
         <!-- Availability & Sale -->
         <div class="space-y-2">
-            <h3 class="text-ink text-sm font-semibold tracking-wider uppercase">Availability</h3>
+            <h3 class="text-ink font-serif text-base font-semibold">Availability</h3>
             <div class="flex flex-col gap-1 pt-1">
                 <UiCheckbox
                     :model-value="inStock"
@@ -110,24 +113,28 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
 
         <!-- Price Range -->
         <div>
-            <h3 class="text-ink text-sm font-semibold tracking-wider uppercase">Price (£)</h3>
-            <form class="mt-3 flex items-center gap-2" @submit.prevent="emit('apply')">
-                <UiInput
-                    :model-value="minPrice"
-                    type="number"
-                    placeholder="Min"
-                    aria-label="Minimum price in pounds"
-                    @update:model-value="emit('update:minPrice', $event)"
-                />
-                <span class="text-stone-400">–</span>
-                <UiInput
-                    :model-value="maxPrice"
-                    type="number"
-                    placeholder="Max"
-                    aria-label="Maximum price in pounds"
-                    @update:model-value="emit('update:maxPrice', $event)"
-                />
-                <UiButton type="submit" size="sm" variant="secondary">Go</UiButton>
+            <h3 class="text-ink font-serif text-base font-semibold">Price range (£)</h3>
+            <form class="mt-3 space-y-2.5" @submit.prevent="emit('apply')">
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                    <UiInput
+                        :model-value="minPrice"
+                        type="number"
+                        placeholder="Min"
+                        aria-label="Minimum price in pounds"
+                        @update:model-value="emit('update:minPrice', $event)"
+                    />
+                    <span class="text-stone-400">–</span>
+                    <UiInput
+                        :model-value="maxPrice"
+                        type="number"
+                        placeholder="Max"
+                        aria-label="Maximum price in pounds"
+                        @update:model-value="emit('update:maxPrice', $event)"
+                    />
+                </div>
+                <UiButton type="submit" size="sm" variant="secondary" full-width>
+                    Apply price
+                </UiButton>
             </form>
         </div>
 
@@ -135,7 +142,7 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
         <template v-for="attr in filterableAttributes" :key="attr.slug">
             <div v-if="attr.values.length > 0">
                 <hr class="border-line mb-6" />
-                <h3 class="text-ink text-sm font-semibold tracking-wider uppercase">
+                <h3 class="text-ink font-serif text-base font-semibold">
                     {{ attr.name }}
                 </h3>
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -144,10 +151,10 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                         :key="val.slug"
                         type="button"
                         :class="[
-                            'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                            'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                             isAttrSelected(attr.slug, val.slug)
-                                ? 'border-brand-green bg-brand-green text-white'
-                                : 'border-line bg-paper text-ink hover:bg-sand',
+                                ? 'border-[#1E104A] bg-[#1E104A] text-[#FFFDF8]'
+                                : 'border-line bg-sand/70 text-ink hover:border-brand-gold',
                         ]"
                         @click="
                             emit('toggleAttr', attr.slug, val.slug);
@@ -156,7 +163,7 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                     >
                         <span
                             v-if="val.colour_hex"
-                            class="border-line h-3 w-3 rounded-full border"
+                            class="h-3.5 w-3.5 rounded-full border border-black/15 shadow-2xs"
                             :style="{ backgroundColor: val.colour_hex }"
                             aria-hidden="true"
                         />
@@ -165,6 +172,8 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                 </div>
             </div>
         </template>
+
+        <hr class="border-line" />
 
         <UiButton variant="ghost" size="sm" full-width @click="emit('clear')">
             Clear all filters

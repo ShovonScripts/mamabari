@@ -22,6 +22,8 @@ function subscribe(): void {
     <footer class="border-brand-gold/50 mt-auto border-t bg-[#F3E7D3]">
         <!-- Bespoke Nakshi Kantha decorative strip -->
         <div class="bg-alpona-hero border-brand-gold/40 h-5 w-full border-b" aria-hidden="true" />
+        <!-- Bespoke Nakshi Kantha decorative strip -->
+        <div class="bg-alpona-hero border-brand-gold/40 h-5 w-full border-b" aria-hidden="true" />
         <!-- Subtle nakshi-kantha inspired geometric divider -->
         <div
             class="border-brand-gold/30 flex h-4 w-full items-center justify-center overflow-hidden border-b bg-[#EFE1C8]"
