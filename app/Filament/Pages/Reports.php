@@ -20,11 +20,22 @@ class Reports extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
+    protected static ?string $navigationLabel = 'Reports & VAT';
+
+    protected static ?string $title = 'Reports & Analytics';
+
     protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.pages.reports';
 
     public string $period = '30d';
+
+    public function setPeriod(string $period): void
+    {
+        if (in_array($period, ['7d', '30d', '90d', 'year'], true)) {
+            $this->period = $period;
+        }
+    }
 
     /**
      * @return array<string, mixed>
@@ -33,15 +44,43 @@ class Reports extends Page
     {
         [$from, $to] = $this->dateRange();
         $reports = app(ReportService::class);
+        $sales = $reports->salesSummary($from, $to);
+        $vat = $reports->vatBreakdown($from, $to);
+        $topProducts = $reports->topProducts(10);
+
+        $maxProductRevenue = 0;
+        foreach ($topProducts as $item) {
+            $rev = (int) $item->revenue_pence;
+            if ($rev > $maxProductRevenue) {
+                $maxProductRevenue = $rev;
+            }
+        }
+
+        $totalVatGross = 0;
+        $totalVatIncluded = 0;
+        foreach ($vat as $row) {
+            $totalVatGross += (int) $row->total_gross_pence;
+            $totalVatIncluded += (int) $row->total_vat_pence;
+        }
 
         return [
-            'sales' => $reports->salesSummary($from, $to),
-            'vat' => $reports->vatBreakdown($from, $to),
-            'topProducts' => $reports->topProducts(10),
+            'sales' => $sales,
+            'netSalesPence' => max(0, $sales['revenue_pence'] - $sales['vat_pence'] - $sales['shipping_pence']),
+            'vat' => $vat,
+            'totalVatGross' => $totalVatGross,
+            'totalVatIncluded' => $totalVatIncluded,
+            'topProducts' => $topProducts,
+            'maxProductRevenue' => $maxProductRevenue,
             'coupons' => $reports->couponUsage(),
             'stock' => $reports->stockValuation(),
             'fromLabel' => $from->format('d/m/Y'),
             'toLabel' => $to->format('d/m/Y'),
+            'periodLabel' => match ($this->period) {
+                '7d' => 'Last 7 days',
+                '90d' => 'Last 90 days',
+                'year' => 'This year',
+                default => 'Last 30 days',
+            },
         ];
     }
 
@@ -51,8 +90,35 @@ class Reports extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('exportSummaryCsv')
+                ->label('Sales CSV')
+                ->icon(Heroicon::OutlinedDocumentArrowDown)
+                ->color('gray')
+                ->action(function (): StreamedResponse {
+                    [$from, $to] = $this->dateRange();
+                    $sales = app(ReportService::class)->salesSummary($from, $to);
+
+                    return response()->streamDownload(function () use ($sales, $from, $to): void {
+                        $out = fopen('php://output', 'w');
+                        if ($out === false) {
+                            return;
+                        }
+                        fputcsv($out, ['Metric', 'Value']);
+                        fputcsv($out, ['Period From', $from->format('d/m/Y')]);
+                        fputcsv($out, ['Period To', $to->format('d/m/Y')]);
+                        fputcsv($out, ['Paid Orders', (string) $sales['orders_count']]);
+                        fputcsv($out, ['Gross Revenue (GBP)', number_format($sales['revenue_pence'] / 100, 2, '.', '')]);
+                        fputcsv($out, ['Discounts Given (GBP)', number_format($sales['discount_pence'] / 100, 2, '.', '')]);
+                        fputcsv($out, ['Shipping Collected (GBP)', number_format($sales['shipping_pence'] / 100, 2, '.', '')]);
+                        fputcsv($out, ['VAT Included (GBP)', number_format($sales['vat_pence'] / 100, 2, '.', '')]);
+                        fputcsv($out, ['Average Order Value (GBP)', number_format($sales['average_order_value_pence'] / 100, 2, '.', '')]);
+                        fclose($out);
+                    }, 'mamabari-sales-summary.csv', ['Content-Type' => 'text/csv']);
+                }),
             Action::make('exportVatCsv')
                 ->label('Export VAT CSV')
+                ->icon(Heroicon::OutlinedReceiptPercent)
+                ->color('primary')
                 ->action(function (): StreamedResponse {
                     [$from, $to] = $this->dateRange();
                     $rows = app(ReportService::class)->vatBreakdown($from, $to);
@@ -62,12 +128,15 @@ class Reports extends Page
                         if ($out === false) {
                             return;
                         }
-                        fputcsv($out, ['VAT Rate (%)', 'Gross Total (GBP)', 'VAT Extracted (GBP)']);
+                        fputcsv($out, ['VAT Rate (%)', 'Gross Total (GBP)', 'Net Ex-VAT (GBP)', 'VAT Extracted (GBP)']);
                         foreach ($rows as $row) {
+                            $gross = (int) $row->total_gross_pence;
+                            $vat = (int) $row->total_vat_pence;
                             fputcsv($out, [
                                 number_format(((int) $row->tax_rate_bps) / 100, 2),
-                                number_format(((int) $row->total_gross_pence) / 100, 2, '.', ''),
-                                number_format(((int) $row->total_vat_pence) / 100, 2, '.', ''),
+                                number_format($gross / 100, 2, '.', ''),
+                                number_format(($gross - $vat) / 100, 2, '.', ''),
+                                number_format($vat / 100, 2, '.', ''),
                             ]);
                         }
                         fclose($out);
@@ -75,6 +144,8 @@ class Reports extends Page
                 }),
             Action::make('exportStockCsv')
                 ->label('Export Stock CSV')
+                ->icon(Heroicon::OutlinedCube)
+                ->color('gray')
                 ->action(function (): StreamedResponse {
                     $products = Product::query()->orderBy('name')->get(['id', 'name', 'sku', 'stock_quantity', 'base_price_pence']);
 
