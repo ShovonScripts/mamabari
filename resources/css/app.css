@@ -8,24 +8,37 @@
 @source '../**/*.js';
 
 @theme {
+    /* Core Bengali Cultural Palette */
     --color-brand-green: #0B5D3B;
-    --color-brand-green-dark: #08472D;
-    --color-brand-green-soft: #E8F2ED;
-    --color-brand-red: #C8362B;
-    --color-brand-red-soft: #FCECEB;
-    --color-brand-gold: #B8893B;
-    --color-brand-gold-soft: #FBF4E7;
+    --color-brand-green-dark: #074129;
+    --color-brand-green-soft: #E3F0E9;
 
-    --color-ink: #1C1B1A;
-    --color-stone-600: #5E5A55;
-    --color-stone-400: #8D877F;
-    --color-sand: #F7F3EC;
-    --color-paper: #FFFFFF;
-    --color-line: #E7E1D7;
+    --color-brand-red: #B92B27;
+    --color-brand-red-soft: #FAEAE8;
+
+    --color-brand-gold: #C9932B;
+    --color-brand-gold-light: #E8C56E;
+    --color-brand-gold-soft: #FAF1DB;
+
+    --color-brand-nougat: #DFC7A3;
+    --color-brand-nougat-soft: #F3E7D3;
+
+    --color-brand-terracotta: #A84A2C;
+    --color-brand-terracotta-soft: #F7E8E1;
+
+    --color-brand-indigo: #1B365D;
+    --color-brand-indigo-soft: #E7EDF5;
+
+    --color-ink: #1C1917;
+    --color-stone-600: #575049;
+    --color-stone-400: #8B8075;
+    --color-sand: #F6EFE2;
+    --color-paper: #FFFDF8;
+    --color-line: #E3D5BE;
 
     --color-success: #157347;
-    --color-warning: #B8893B;
-    --color-danger: #C8362B;
+    --color-warning: #C9932B;
+    --color-danger: #B92B27;
 
     --font-sans: 'Inter Variable', 'Inter', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -36,6 +49,11 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-sand);
+        color: var(--color-ink);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -52,7 +70,36 @@
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-brand-green);
+        outline: 2px solid var(--color-brand-gold);
         outline-offset: 2px;
     }
+}
+
+/* Cultural background: warm nougat & gold canvas with faint nakshi-kantha diamond & dot motif */
+.bg-bengal-canvas {
+    background-color: #F6EFE2;
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(201, 147, 43, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(168, 74, 44, 0.11) 0%, transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(11, 93, 59, 0.09) 0%, transparent 48%),
+        url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C9932B' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M36 6 L66 36 L36 66 L6 36 Z'/%3E%3Cpath d='M36 18 L54 36 L36 54 L18 36 Z' stroke='%23A84A2C' stroke-opacity='0.10'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%23C9932B' fill-opacity='0.16' stroke='none'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='72' cy='0' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='0' cy='72' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='72' cy='72' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Rich festive hero band: emerald, indigo, terracotta & gold layered ambience */
+.bg-alpona-hero {
+    background-color: #0B4A31;
+    background-image:
+        radial-gradient(ellipse at 18% 20%, rgba(201, 147, 43, 0.36) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 75%, rgba(185, 43, 39, 0.34) 0%, transparent 48%),
+        radial-gradient(ellipse at 70% 10%, rgba(27, 54, 93, 0.55) 0%, transparent 52%),
+        linear-gradient(135deg, #083B27 0%, #0B5D3B 42%, #1B365D 100%);
+}
+
+/* Warm nougat-gold literary parchment band */
+.bg-nougat-band {
+    background-color: #EFE1C8;
+    background-image:
+        radial-gradient(circle at 0% 50%, rgba(168, 74, 44, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 100% 50%, rgba(201, 147, 43, 0.22) 0%, transparent 45%),
+        url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23A84A2C' stroke-opacity='0.10' stroke-width='0.8'%3E%3Cpath d='M24 4 C29 14, 34 19, 44 24 C34 29, 29 34, 24 44 C19 34, 14 29, 4 24 C14 19, 19 14, 24 4 Z'/%3E%3Ccircle cx='24' cy='24' r='2.5' fill='%23C9932B' fill-opacity='0.2' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
 }

@@ -7,13 +7,16 @@ Premium, warm, trustworthy, modern UK retailer with subtle Bangladeshi heritage.
 | Token | Hex | Usage |
 |-------|-----|-------|
 | `brand-green` (deep bottle green, nod to the flag) | `#0B5D3B` | Primary buttons, links, key accents |
-| `brand-red` (vermilion/sindoor) | `#C8362B` | Sale badges, small accents, errors in moderation |
-| `brand-gold` (muted ochre/gold) | `#B8893B` | Highlights, rating stars, premium touches |
-| `ink` | `#1C1B1A` | Primary text |
-| `stone-600` | `#5E5A55` | Secondary text |
-| `sand` | `#F7F3EC` | Page/alt section background |
-| `paper` | `#FFFFFF` | Cards |
-| `line` | `#E7E1D7` | Borders/dividers |
+| `brand-red` (vermilion/sindoor) | `#B92B27` | Sale badges, festive accents, errors |
+| `brand-gold` (shona/turmeric gold) | `#C9932B` | Alpona lines, rating stars, highlights |
+| `brand-nougat` (warm literary ochre/parchment) | `#DFC7A3` / `#F3E7D3` | Cultural bands, warm backgrounds |
+| `brand-terracotta` (mati/temple clay) | `#A84A2C` | Handicraft accents, cultural dividers |
+| `brand-indigo` (Jamdani neel) | `#1B365D` | Hero depth, literature/book accents |
+| `ink` | `#1C1917` | Primary text |
+| `stone-600` | `#575049` | Secondary text |
+| `sand` | `#F6EFE2` | Page background with subtle nakshi-kantha motif |
+| `paper` | `#FFFDF8` | Cards (warm handmade paper tone) |
+| `line` | `#E3D5BE` | Borders/dividers |
 Ensure text contrast ≥ 4.5:1. Success/warning/error semantic colours defined separately.
 
 ## Typography

@@ -81,13 +81,21 @@ const navLinks = [
 </script>
 
 <template>
-    <div v-if="page.props.announcementBar" class="bg-brand-green text-white">
+    <div
+        v-if="page.props.announcementBar"
+        class="bg-gradient-to-r from-[#083B27] via-[#0B5D3B] to-[#8F2822] text-[#FFFDF8]"
+    >
         <div
             class="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-sm"
         >
             {{ page.props.announcementBar }}
         </div>
     </div>
+
+    <div
+        class="h-1 w-full bg-gradient-to-r from-[#B92B27] via-[#C9932B] to-[#0B5D3B]"
+        aria-hidden="true"
+    />
 
     <header class="border-line bg-paper/95 sticky top-0 z-40 border-b backdrop-blur-sm">
         <div
@@ -102,9 +110,14 @@ const navLinks = [
                 <Menu class="h-6 w-6" />
             </button>
 
-            <Link href="/" class="flex items-center gap-2.5">
-                <span class="text-ink font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+            <Link href="/" class="flex flex-col leading-none">
+                <span
+                    class="text-brand-green font-serif text-2xl font-semibold tracking-tight sm:text-3xl"
+                >
                     Mamabari
+                </span>
+                <span class="text-brand-terracotta mt-0.5 text-[11px] font-medium tracking-wide">
+                    মামাবাড়ি · Bengal Heritage UK
                 </span>
             </Link>
 

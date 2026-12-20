@@ -28,7 +28,7 @@ watch(
 </script>
 
 <template>
-    <div class="bg-sand text-ink flex min-h-screen flex-col">
+    <div class="bg-bengal-canvas text-ink flex min-h-screen flex-col">
         <a
             href="#main-content"
             class="focus:bg-brand-green sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"
