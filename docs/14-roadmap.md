@@ -26,13 +26,13 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Stock validation across basket/checkout
 
 ## Phase 3 – Checkout, Payments, Orders
-- [ ] Shipping zones/methods/rates (admin + quote service) + free-shipping rules
-- [ ] `PricingService` with VAT + discounts + shipping; invoice numbering
-- [ ] Checkout flow + order creation + stock reservation
-- [ ] Stripe PaymentIntent, Payment Element, webhooks, idempotency
-- [ ] Order confirmation page, emails, invoice PDF
-- [ ] Admin Orders: status flow, shipments + tracking, notes, refunds
-- [ ] Customer order history, tracking timeline, guest tracking
+- [x] Shipping zones/methods/rates (admin + quote service) + free-shipping rules
+- [x] `PricingService` with VAT + discounts + shipping; invoice numbering
+- [x] Checkout flow + order creation + stock reservation
+- [x] Stripe PaymentIntent, Payment Element, webhooks, idempotency
+- [x] Order confirmation page, emails, invoice PDF
+- [x] Admin Orders: status flow, shipments + tracking, notes, refunds
+- [x] Customer order history, tracking timeline, guest tracking
 
 ## Phase 4 – Engagement and Content
 - [ ] Reviews + moderation + rating aggregates
@@ -66,3 +66,4 @@ _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 0 complete — Laravel 12 + MySQL (`mamabari` / `mamabari_test`), Inertia + Vue 3 + TS + Tailwind + self-hosted fonts + UI kit, `SettingsService`, `Money`, domain enums, `BasePolicy`, Spatie Permission, and Filament v5 `/admin` with TOTP 2FA.
 - 2026-12-20: Phase 1 complete — Catalogue schema/models/factories, Filament Catalogue & Tax resources + variant generator, Bangladeshi catalogue seeder with local WebP media, storefront listing/filters/sorting, PDP with variants & JSON-LD, and FULLTEXT search + suggestions.
 - 2026-12-20: Phase 2 complete — Auth (register/login/reset/verify + throttling), customer dashboard & UK address book (with IDOR protection & postcode normalisation), guest/user basket + mini-basket drawer + merge on login, wishlist, coupons + Filament `CouponResource`, and basket stock validation.
+- 2026-12-20: Phase 3 complete — UK shipping zones/methods/rates + quote API, `PricingService` (UK VAT extraction + discounts + delivery), `InventoryService` atomic stock reservation/release, `StripeGateway` + idempotent webhooks, checkout + order confirmation polling, DomPDF VAT invoices, queued confirmation/dispatch emails, Filament `OrderResource` & `ShippingZoneResource`, customer order history, and guest order tracking.
