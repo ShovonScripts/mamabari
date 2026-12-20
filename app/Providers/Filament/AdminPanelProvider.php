@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
                 'Catalogue',
                 'Customers',
                 'Marketing',
+                'SEO',
                 'Settings',
             ])
             ->login()
