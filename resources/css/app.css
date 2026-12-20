@@ -85,11 +85,20 @@
         url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C9932B' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M36 6 L66 36 L36 66 L6 36 Z'/%3E%3Cpath d='M36 18 L54 36 L36 54 L18 36 Z' stroke='%23A84A2C' stroke-opacity='0.10'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%23C9932B' fill-opacity='0.16' stroke='none'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='72' cy='0' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='0' cy='72' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3Ccircle cx='72' cy='72' r='2' fill='%230B5D3B' fill-opacity='0.12' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Warm solid Bengali parchment hero canvas (no loud gradients) */
+/* Bespoke Nakshi Kantha embroidered hero backdrop (deep royal indigo #26145C) */
 .bg-alpona-hero {
-    background-color: #EFE0C6;
-    background-image:
-        url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23A84A2C' stroke-opacity='0.07' stroke-width='0.9'%3E%3Cpath d='M40 8 C46 22, 58 34, 72 40 C58 46, 46 58, 40 72 C34 58, 22 46, 8 40 C22 34, 34 22, 40 8 Z'/%3E%3Ccircle cx='40' cy='40' r='2.5' fill='%23C9932B' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    background-color: #26145C;
+    background-image: url('/images/hero-nakshi-bg.jpg');
+    background-repeat: repeat;
+    background-size: 960px auto;
+}
+
+/* Bespoke Kalka / Paisley cultural feature band (deep royal indigo #26145C) */
+.bg-kalka-band {
+    background-color: #26145C;
+    background-image: url('/images/kalka-pattern-bg.jpg');
+    background-repeat: repeat;
+    background-size: 420px auto;
 }
 
 /* Warm nougat-gold literary parchment band */

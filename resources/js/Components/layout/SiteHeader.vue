@@ -83,10 +83,10 @@ const navLinks = [
 <template>
     <div
         v-if="page.props.announcementBar"
-        class="bg-brand-green border-brand-gold/40 border-b text-[#FFFDF8]"
+        class="bg-kalka-band border-brand-gold/50 relative border-b text-[#FFFDF8]"
     >
         <div
-            class="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-sm"
+            class="bg-[#1E104A]/80 px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-sm"
         >
             {{ page.props.announcementBar }}
         </div>

@@ -80,84 +80,35 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
     <StorefrontLayout>
         <Head title="Bangladeshi Craft, Literature &amp; Clothing in the UK" />
 
-        <!-- Warm Alpona Parchment Hero Band (solid heritage tone, no gradient) -->
-        <section class="bg-alpona-hero border-brand-gold/40 relative overflow-hidden border-b">
-            <!-- Large symmetrical Alpona Mandala SVG background motif -->
-            <svg
-                class="pointer-events-none absolute -top-20 -right-20 h-[440px] w-[440px] opacity-30 sm:h-[560px] sm:w-[560px]"
-                viewBox="0 0 400 400"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-            >
-                <circle
-                    cx="200"
-                    cy="200"
-                    r="185"
-                    stroke="#A84A2C"
-                    stroke-width="1.4"
-                    stroke-dasharray="6 6"
-                />
-                <circle cx="200" cy="200" r="150" stroke="#C9932B" stroke-width="1.5" />
-                <circle cx="200" cy="200" r="110" stroke="#0B5D3B" stroke-width="1.2" />
-                <circle cx="200" cy="200" r="65" stroke="#A84A2C" stroke-width="1.4" />
-                <g v-for="n in 12" :key="n" :transform="`rotate(${(n - 1) * 30} 200 200)`">
-                    <path
-                        d="M200 22 C214 58, 224 72, 200 105 C176 72, 186 58, 200 22 Z"
-                        stroke="#A84A2C"
-                        stroke-width="1.3"
-                        fill="#C9932B"
-                        fill-opacity="0.16"
-                    />
-                    <path
-                        d="M200 95 C210 120, 214 132, 200 155 C186 132, 190 120, 200 95 Z"
-                        stroke="#0B5D3B"
-                        stroke-width="1.1"
-                    />
-                    <circle cx="200" cy="14" r="3.5" fill="#B92B27" />
-                </g>
-            </svg>
-
-            <!-- Soft bottom corner flourish -->
-            <svg
-                class="pointer-events-none absolute -bottom-16 -left-16 h-60 w-60 opacity-20"
-                viewBox="0 0 200 200"
-                fill="none"
-                aria-hidden="true"
-            >
-                <circle cx="100" cy="100" r="88" stroke="#A84A2C" stroke-width="1.6" />
-                <circle
-                    cx="100"
-                    cy="100"
-                    r="56"
-                    stroke="#C9932B"
-                    stroke-width="1.4"
-                    stroke-dasharray="4 4"
-                />
-            </svg>
-
-            <div class="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
-                <div class="max-w-2xl">
-                    <p class="text-brand-terracotta text-sm font-semibold tracking-wide">
-                        বাংলার ঐতিহ্য, সাহিত্য ও আলপনার রঙ · UK Boutique
+        <!-- Bespoke Nakshi Kantha Hero Band -->
+        <section class="bg-alpona-hero border-brand-gold/60 relative overflow-hidden border-b-2">
+            <div class="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+                <div
+                    class="max-w-2xl rounded-2xl border border-[#E8C56E]/45 bg-[#1E104A]/85 p-7 shadow-2xl backdrop-blur-[2px] sm:p-10"
+                >
+                    <p class="text-sm font-semibold tracking-wide text-[#F2B705]">
+                        বাংলার ঐতিহ্য, সাহিত্য ও নকশী কাঁথা · UK Boutique
                     </p>
                     <h1
-                        class="text-ink mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl"
+                        class="mt-3 font-serif text-3xl font-semibold tracking-tight text-[#FFFDF8] sm:text-5xl"
                     >
                         {{
                             heroBanner?.title ??
                             'Bangladeshi heritage, curated for modern UK homes.'
                         }}
                     </h1>
-                    <p class="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
+                    <p class="mt-4 max-w-xl text-base leading-relaxed text-[#F3E7D3] sm:text-lg">
                         {{
                             heroBanner?.subtitle ??
                             'Discover handwoven Jamdani sarees, breathable cotton Panjabis, Bengali and English literature, terracotta crafts, and Sylheti teas — all held in UK stock.'
                         }}
                     </p>
-                    <div class="mt-8 flex flex-wrap gap-3">
+                    <div class="mt-7 flex flex-wrap gap-3">
                         <Link :href="heroBanner?.cta_url ?? '/shop'">
-                            <UiButton size="lg">
+                            <UiButton
+                                size="lg"
+                                class="!bg-[#F2B705] !text-[#1E104A] hover:!bg-[#FFD24C]"
+                            >
                                 {{ heroBanner?.cta_label ?? 'Explore the catalogue' }}
                             </UiButton>
                         </Link>
@@ -165,7 +116,7 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                             <UiButton
                                 variant="secondary"
                                 size="lg"
-                                class="!border-brand-indigo/40 !bg-paper !text-brand-indigo hover:!bg-brand-indigo-soft"
+                                class="!border-[#E8C56E]/70 !bg-[#FFFDF8]/10 !text-[#FFFDF8] hover:!bg-[#FFFDF8]/20"
                             >
                                 বাংলা সাহিত্য · Books
                             </UiButton>
@@ -226,19 +177,23 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
             </div>
         </section>
 
-        <!-- Warm Nougat & Terracotta Literary Feature Band -->
-        <section class="bg-nougat-band border-brand-gold/30 border-y py-12">
+        <!-- Colourful Kalka / Paisley Cultural Feature Band -->
+        <section class="bg-kalka-band border-brand-gold/50 border-y-2 py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6">
-                <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                <div
+                    class="grid grid-cols-1 items-center gap-8 rounded-2xl border border-[#E8C56E]/40 bg-[#1E104A]/85 p-7 shadow-xl backdrop-blur-[2px] sm:p-10 lg:grid-cols-12"
+                >
                     <div class="lg:col-span-7">
-                        <p class="text-brand-red text-sm font-semibold">
+                        <p class="text-sm font-semibold text-[#F2B705]">
                             বাংলা সাহিত্য ও সংস্কৃতির উষ্ণতা
                         </p>
-                        <h2 class="text-ink mt-2 font-serif text-3xl font-semibold sm:text-4xl">
+                        <h2
+                            class="mt-2 font-serif text-3xl font-semibold text-[#FFFDF8] sm:text-4xl"
+                        >
                             Stories from Bengal, crafted goods from rural artisans
                         </h2>
                         <p
-                            class="mt-3 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base"
+                            class="mt-3 max-w-2xl text-sm leading-relaxed text-[#F3E7D3] sm:text-base"
                         >
                             From collector’s editions of Humayun Ahmed and Rabindranath Tagore to
                             Jamalpur Nakshi Kantha throws and Srimangal teas — every piece carries
@@ -247,12 +202,15 @@ function categoryStyle(slug: string): { card: string; accent: string; bn: string
                     </div>
                     <div class="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
                         <Link href="/category/handicrafts">
-                            <UiButton class="!bg-brand-terracotta hover:!bg-[#8A3B22]">
+                            <UiButton class="!bg-[#D92B82] !text-white hover:!bg-[#B9226E]">
                                 Explore handicrafts
                             </UiButton>
                         </Link>
                         <Link href="/category/pantry">
-                            <UiButton variant="secondary" class="!border-brand-gold/60 !bg-paper">
+                            <UiButton
+                                variant="secondary"
+                                class="!border-[#F2B705] !bg-transparent !text-[#F2B705] hover:!bg-[#F2B705]/15"
+                            >
                                 বাংলার স্বাদ · Pantry
                             </UiButton>
                         </Link>
