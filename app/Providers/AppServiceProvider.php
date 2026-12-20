@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\MailConfigService;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\StripeGateway;
 use App\Services\SettingsService;
@@ -27,5 +28,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! app()->isProduction());
+        $this->app->make(MailConfigService::class)->applyRuntimeConfig();
     }
 }

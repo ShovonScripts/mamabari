@@ -49,7 +49,7 @@ class OrderService
             throw new RuntimeException('Your basket is empty.');
         }
 
-        return DB::transaction(function () use ($cart, $shippingMethod, $checkoutData, $user, $ipAddress): Order {
+        $order = DB::transaction(function () use ($cart, $shippingMethod, $checkoutData, $user, $ipAddress): Order {
             $calculated = $this->pricing->calculateCart($cart, $shippingMethod, $user);
 
             $order = Order::query()->create([
@@ -142,6 +142,10 @@ class OrderService
 
             return $order;
         });
+
+        app(TelegramNotificationService::class)->sendOrderPlaced($order);
+
+        return $order;
     }
 
     public function markPaid(Order $order): void
@@ -170,6 +174,7 @@ class OrderService
         });
 
         Mail::to($order->email)->queue(new OrderConfirmationMail($order));
+        app(TelegramNotificationService::class)->sendOrderPaid($order);
     }
 
     public function transitionStatus(Order $order, OrderStatus $newStatus, ?User $actor = null, ?string $note = null): void
