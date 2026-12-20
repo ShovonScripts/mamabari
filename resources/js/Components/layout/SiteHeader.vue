@@ -1,16 +1,22 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Menu, Search, ShoppingBag, Heart, User } from 'lucide-vue-next';
+import { Menu, Search, ShoppingBag, Heart, User, Trash2 } from 'lucide-vue-next';
 import UiDrawer from '@/Components/ui/UiDrawer.vue';
 import UiModal from '@/Components/ui/UiModal.vue';
 import UiInput from '@/Components/ui/UiInput.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
 import { formatPence } from '@/Composables/useFormatPrice';
+import type { BasketSummary } from '@/types/basket';
 
 const page = usePage<{
     auth: { user: { id: number; name: string; email: string } | null };
+    basket: BasketSummary;
+    wishlistIds: number[];
 }>();
+
+const basket = computed(() => page.props.basket);
+const wishlistCount = computed(() => page.props.wishlistIds?.length ?? 0);
 
 const mobileMenuOpen = ref(false);
 const searchModalOpen = ref(false);
@@ -124,10 +130,16 @@ const navLinks = [
 
                 <Link
                     href="/wishlist"
-                    class="text-ink hover:bg-sand hidden h-11 w-11 items-center justify-center rounded-lg sm:inline-flex"
+                    class="text-ink hover:bg-sand relative hidden h-11 w-11 items-center justify-center rounded-lg sm:inline-flex"
                     aria-label="Wishlist"
                 >
                     <Heart class="h-5 w-5" />
+                    <span
+                        v-if="wishlistCount > 0"
+                        class="bg-brand-red absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white"
+                    >
+                        {{ wishlistCount }}
+                    </span>
                 </Link>
 
                 <Link
@@ -148,7 +160,7 @@ const navLinks = [
                     <span
                         class="bg-brand-green absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white"
                     >
-                        0
+                        {{ basket?.item_count ?? 0 }}
                     </span>
                 </button>
             </div>
@@ -259,7 +271,60 @@ const navLinks = [
     </UiModal>
 
     <UiDrawer :open="basketDrawerOpen" title="Your Basket" @close="basketDrawerOpen = false">
-        <div class="flex h-full flex-col items-center justify-center py-12 text-center">
+        <div v-if="basket && basket.items.length > 0" class="space-y-4">
+            <div class="bg-sand rounded-lg p-3 text-xs font-medium">
+                <template v-if="basket.qualifies_for_free_shipping">
+                    You qualify for free standard UK delivery.
+                </template>
+                <template v-else>
+                    Add {{ formatPence(basket.remaining_for_free_shipping_pence) }} more for free UK
+                    delivery.
+                </template>
+            </div>
+
+            <ul class="divide-line divide-y">
+                <li
+                    v-for="item in basket.items"
+                    :key="item.id"
+                    class="flex items-center justify-between gap-3 py-3"
+                >
+                    <div class="flex items-center gap-3">
+                        <img
+                            v-if="item.image_url"
+                            :src="item.image_url"
+                            :alt="item.name"
+                            class="h-14 w-12 rounded object-cover"
+                        />
+                        <div>
+                            <Link
+                                :href="`/product/${item.slug}`"
+                                class="text-ink hover:text-brand-green line-clamp-1 text-sm font-medium"
+                                @click="basketDrawerOpen = false"
+                            >
+                                {{ item.name }}
+                            </Link>
+                            <p v-if="item.variant_label" class="text-xs text-stone-600">
+                                {{ item.variant_label }}
+                            </p>
+                            <p class="text-xs text-stone-600">
+                                {{ item.quantity }} × {{ formatPence(item.unit_price_pence) }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="hover:text-brand-red cursor-pointer p-1.5 text-stone-600"
+                        aria-label="Remove item"
+                        @click="router.delete(`/basket/items/${item.id}`, { preserveScroll: true })"
+                    >
+                        <Trash2 class="h-4 w-4" />
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div v-else class="flex h-full flex-col items-center justify-center py-12 text-center">
             <ShoppingBag class="mb-3 h-10 w-10 text-stone-400" />
             <p class="text-ink font-serif text-lg font-semibold">Your basket is empty</p>
             <p class="mt-1 max-w-xs text-sm text-stone-600">
@@ -269,5 +334,22 @@ const navLinks = [
                 <UiButton>Explore catalogue</UiButton>
             </Link>
         </div>
+
+        <template v-if="basket && basket.items.length > 0" #footer>
+            <div class="space-y-3">
+                <div class="flex justify-between text-sm font-semibold">
+                    <span>Subtotal</span>
+                    <span>{{ formatPence(basket.total_before_shipping_pence) }}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <Link href="/basket" @click="basketDrawerOpen = false">
+                        <UiButton variant="secondary" full-width>View basket</UiButton>
+                    </Link>
+                    <Link href="/checkout" @click="basketDrawerOpen = false">
+                        <UiButton full-width>Checkout</UiButton>
+                    </Link>
+                </div>
+            </div>
+        </template>
     </UiDrawer>
 </template>

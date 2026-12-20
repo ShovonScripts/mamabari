@@ -1,13 +1,22 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { Heart } from 'lucide-vue-next';
 import type { ProductCardItem } from '@/types/catalogue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiPriceTag from '@/Components/ui/UiPriceTag.vue';
 import UiRating from '@/Components/ui/UiRating.vue';
 
-defineProps<{
+const props = defineProps<{
     product: ProductCardItem;
 }>();
+
+const page = usePage<{ wishlistIds: number[] }>();
+const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
+
+function toggleWishlist(): void {
+    router.post(`/wishlist/${props.product.id}`, {}, { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -52,6 +61,18 @@ defineProps<{
                 <UiBadge v-else-if="product.is_low_stock" variant="gold">Low stock</UiBadge>
                 <UiBadge v-else-if="product.is_new" variant="green">New</UiBadge>
             </div>
+
+            <button
+                type="button"
+                class="bg-paper/90 text-ink hover:text-brand-red absolute top-2.5 right-2.5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-xs transition-colors"
+                :aria-label="isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'"
+                @click.prevent="toggleWishlist"
+            >
+                <Heart
+                    class="h-4 w-4"
+                    :class="isWishlisted ? 'fill-brand-red text-brand-red' : ''"
+                />
+            </button>
         </Link>
 
         <div class="flex flex-1 flex-col p-4">

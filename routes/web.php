@@ -2,13 +2,69 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Account\AddressController;
+use App\Http\Controllers\Account\DashboardController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Storefront\BasketController;
 use App\Http\Controllers\Storefront\CatalogueController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ProductController;
+use App\Http\Controllers\Storefront\WishlistController;
 use Illuminate\Support\Facades\Route;
 
+// Storefront Catalogue
 Route::get('/', HomeController::class)->name('home');
 Route::get('/shop', [CatalogueController::class, 'index'])->name('shop');
 Route::get('/category/{slug}', [CatalogueController::class, 'category'])->name('category.show');
 Route::get('/search', [CatalogueController::class, 'search'])->name('search');
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+
+// Basket (Guest + Authenticated)
+Route::get('/basket', [BasketController::class, 'index'])->name('basket.index');
+Route::post('/basket/items', [BasketController::class, 'store'])->name('basket.items.store');
+Route::patch('/basket/items/{item}', [BasketController::class, 'update'])->name('basket.items.update');
+Route::delete('/basket/items/{item}', [BasketController::class, 'destroy'])->name('basket.items.destroy');
+Route::post('/basket/coupon', [BasketController::class, 'applyCoupon'])->name('basket.coupon.apply');
+Route::delete('/basket/coupon', [BasketController::class, 'removeCoupon'])->name('basket.coupon.remove');
+
+// Authentication
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store']);
+    Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Email Verification
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
+    // Wishlist
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+
+    // Customer Account
+    Route::prefix('account')->name('account.')->group(function (): void {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::patch('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
+        Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
+        Route::post('/addresses', [AddressController::class, 'store'])->name('addresses.store');
+        Route::patch('/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');
+        Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
+    });
+});

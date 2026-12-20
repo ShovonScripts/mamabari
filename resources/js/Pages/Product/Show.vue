@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiBreadcrumbs, { type BreadcrumbItem } from '@/Components/ui/UiBreadcrumbs.vue';
@@ -10,7 +10,6 @@ import UiPriceTag from '@/Components/ui/UiPriceTag.vue';
 import UiRating from '@/Components/ui/UiRating.vue';
 import UiQuantityStepper from '@/Components/ui/UiQuantityStepper.vue';
 import ProductCard from '@/Components/product/ProductCard.vue';
-import { useToast } from '@/Composables/useToast';
 import type { ProductCardItem, ProductDetail, ProductVariantItem } from '@/types/catalogue';
 
 const props = defineProps<{
@@ -18,7 +17,9 @@ const props = defineProps<{
     relatedProducts: ProductCardItem[];
 }>();
 
-const toast = useToast();
+const page = usePage<{ wishlistIds: number[] }>();
+const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
+const addingToBasket = ref(false);
 const activeImageIndex = ref(0);
 const quantity = ref(1);
 const activeTab = ref<'description' | 'specs' | 'delivery' | 'size'>('description');
@@ -128,7 +129,25 @@ function handleAddToBasket(): void {
     if (!isInStock.value) {
         return;
     }
-    toast.success(`Added ${quantity.value} × ${props.product.name} to your basket.`);
+    addingToBasket.value = true;
+    router.post(
+        '/basket/items',
+        {
+            product_id: props.product.id,
+            variant_id: activeVariant.value?.id ?? null,
+            quantity: quantity.value,
+        },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                addingToBasket.value = false;
+            },
+        },
+    );
+}
+
+function toggleWishlist(): void {
+    router.post(`/wishlist/${props.product.id}`, {}, { preserveScroll: true });
 }
 </script>
 
@@ -292,6 +311,7 @@ function handleAddToBasket(): void {
                             size="lg"
                             class="flex-1"
                             :disabled="!isInStock"
+                            :loading="addingToBasket"
                             @click="handleAddToBasket"
                         >
                             {{ isInStock ? 'Add to basket' : 'Out of stock' }}
@@ -299,10 +319,13 @@ function handleAddToBasket(): void {
                         <UiButton
                             variant="secondary"
                             size="lg"
-                            aria-label="Add to wishlist"
-                            @click="toast.info('Saved to wishlist')"
+                            :aria-label="isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'"
+                            @click="toggleWishlist"
                         >
-                            <Heart class="h-5 w-5" />
+                            <Heart
+                                class="h-5 w-5"
+                                :class="isWishlisted ? 'fill-brand-red text-brand-red' : ''"
+                            />
                         </UiButton>
                     </div>
 

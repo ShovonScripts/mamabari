@@ -19,11 +19,11 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Search (FULLTEXT) + suggestions
 
 ## Phase 2 – Customers, Basket, Wishlist
-- [ ] Auth (register/login/reset/verify), customer dashboard shell, addresses
-- [ ] Basket (guest + user), mini-basket drawer, merge on login
-- [ ] Wishlist
-- [ ] Coupons (admin + application logic)
-- [ ] Stock validation across basket/checkout
+- [x] Auth (register/login/reset/verify), customer dashboard shell, addresses
+- [x] Basket (guest + user), mini-basket drawer, merge on login
+- [x] Wishlist
+- [x] Coupons (admin + application logic)
+- [x] Stock validation across basket/checkout
 
 ## Phase 3 – Checkout, Payments, Orders
 - [ ] Shipping zones/methods/rates (admin + quote service) + free-shipping rules
@@ -65,3 +65,4 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 0 complete — Laravel 12 + MySQL (`mamabari` / `mamabari_test`), Inertia + Vue 3 + TS + Tailwind + self-hosted fonts + UI kit, `SettingsService`, `Money`, domain enums, `BasePolicy`, Spatie Permission, and Filament v5 `/admin` with TOTP 2FA.
 - 2026-12-20: Phase 1 complete — Catalogue schema/models/factories, Filament Catalogue & Tax resources + variant generator, Bangladeshi catalogue seeder with local WebP media, storefront listing/filters/sorting, PDP with variants & JSON-LD, and FULLTEXT search + suggestions.
+- 2026-12-20: Phase 2 complete — Auth (register/login/reset/verify + throttling), customer dashboard & UK address book (with IDOR protection & postcode normalisation), guest/user basket + mini-basket drawer + merge on login, wishlist, coupons + Filament `CouponResource`, and basket stock validation.
