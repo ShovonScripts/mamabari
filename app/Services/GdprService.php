@@ -17,6 +17,7 @@ class GdprService
      */
     public function exportUserData(User $user): array
     {
+        $user = $user->fresh() ?? $user;
         $user->loadMissing(['addresses', 'orders.items', 'wishlists.product:id,name,slug']);
 
         return [

@@ -42,10 +42,10 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Notifications (all in doc 08)
 
 ## Phase 5 – Admin Intelligence
-- [ ] Dashboard widgets
-- [ ] Reports (sales, VAT, products, coupons, stock) + exports
-- [ ] Inventory screens, movements, low-stock alerts, CSV import/export
-- [ ] Activity log, customer GDPR export/anonymise
+- [x] Dashboard widgets
+- [x] Reports (sales, VAT, products, coupons, stock) + exports
+- [x] Inventory screens, movements, low-stock alerts, CSV import/export
+- [x] Activity log, customer GDPR export/anonymise
 
 ## Phase 6 – Compliance, Performance, SEO, Hardening
 - [ ] Cookie consent + consent-gated scripts, privacy/GDPR features
@@ -68,3 +68,4 @@ _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 2 complete — Auth (register/login/reset/verify + throttling), customer dashboard & UK address book (with IDOR protection & postcode normalisation), guest/user basket + mini-basket drawer + merge on login, wishlist, coupons + Filament `CouponResource`, and basket stock validation.
 - 2026-12-20: Phase 3 complete — UK shipping zones/methods/rates + quote API, `PricingService` (UK VAT extraction + discounts + delivery), `InventoryService` atomic stock reservation/release, `StripeGateway` + idempotent webhooks, checkout + order confirmation polling, DomPDF VAT invoices, queued confirmation/dispatch emails, Filament `OrderResource` & `ShippingZoneResource`, customer order history, and guest order tracking.
 - 2026-12-20: Phase 4 complete — Product reviews + moderation + rating aggregates, banners/homepage sections/announcement bar, seeded UK legal CMS pages, contact form (honeypot + throttled), newsletter double opt-in, returns workflow, queued emails, and Filament resources (`Review`, `Banner`, `Page`, `ContactMessage`, `OrderReturn`).
+- 2026-12-20: Phase 5 complete — `spatie/laravel-activitylog`, Filament dashboard widgets (`StatsOverview`, `RecentOrders`, `LowStock`), `ReportService` + Reports page with VAT/stock CSV exports, `InventoryMovementResource`, `GdprService` export/anonymise + `UserResource` + `/account/export-data`.
