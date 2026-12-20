@@ -1,3 +1,9 @@
+import '@fontsource-variable/inter';
+import '@fontsource-variable/playfair-display';
+import '@fontsource/noto-sans-bengali/400.css';
+import '@fontsource/noto-sans-bengali/600.css';
+import '@fontsource/noto-serif-bengali/400.css';
+import '@fontsource/noto-serif-bengali/600.css';
 import '../css/app.css';
 
 import { createApp, h, type DefineComponent } from 'vue';

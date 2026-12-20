@@ -5,7 +5,7 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 ## Phase 0 – Foundations
 - [x] Create Laravel project, configure MySQL (`mamabari`, `mamabari_test`), `.env.example`
 - [x] Install Inertia + Vue 3 + TS + Tailwind + Vite; ESLint/Prettier; Pint/Larastan/Pest
-- [ ] Base layout, design tokens (doc 09), self-hosted fonts, UI component kit
+- [x] Base layout, design tokens (doc 09), self-hosted fonts, UI component kit
 - [ ] Settings system (DB-backed, cached), `Money` helper, enums, base policies
 - [ ] Roles/permissions seeded; Filament panel installed and branded; admin login + 2FA
 - [ ] README setup instructions verified on a clean XAMPP machine
