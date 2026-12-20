@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\OrderController as AccountOrderController;
+use App\Http\Controllers\Account\ReturnController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -12,9 +13,13 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Storefront\BasketController;
 use App\Http\Controllers\Storefront\CatalogueController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\OrderTrackingController;
+use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\ProductController;
+use App\Http\Controllers\Storefront\ReviewController;
 use App\Http\Controllers\Storefront\WishlistController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +49,23 @@ Route::post('/track-order', [OrderTrackingController::class, 'lookup'])->middlew
 
 // Stripe Webhook (CSRF-exempt)
 Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
+
+// Content, Contact & Newsletter
+Route::get('/pages/{slug}', [PageController::class, 'show'])->name('pages.show');
+Route::get('/about', [PageController::class, 'show'])->defaults('slug', 'about');
+Route::get('/delivery-information', [PageController::class, 'show'])->defaults('slug', 'delivery-information');
+Route::get('/returns-policy', [PageController::class, 'show'])->defaults('slug', 'returns-policy');
+Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('slug', 'privacy-policy');
+Route::get('/terms-and-conditions', [PageController::class, 'show'])->defaults('slug', 'terms-and-conditions');
+Route::get('/cookie-policy', [PageController::class, 'show'])->defaults('slug', 'cookie-policy');
+Route::get('/faq', [PageController::class, 'show'])->defaults('slug', 'faq');
+
+Route::get('/contact', [ContactController::class, 'index'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+
+Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:5,1')->name('newsletter.subscribe');
+Route::get('/newsletter/confirm/{token}', [NewsletterController::class, 'confirm'])->name('newsletter.confirm');
+Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
 
 // Authentication
 Route::middleware('guest')->group(function (): void {
@@ -84,5 +106,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->name('orders.show');
         Route::get('/orders/{number}/invoice', [AccountOrderController::class, 'invoice'])->name('orders.invoice');
+        Route::post('/orders/{number}/returns', [ReturnController::class, 'store'])->name('orders.returns.store');
     });
+
+    // Product Reviews
+    Route::post('/products/{slug}/reviews', [ReviewController::class, 'store'])->name('products.reviews.store');
 });

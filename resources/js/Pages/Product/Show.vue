@@ -1,23 +1,52 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiBreadcrumbs, { type BreadcrumbItem } from '@/Components/ui/UiBreadcrumbs.vue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
+import UiInput from '@/Components/ui/UiInput.vue';
+import UiTextarea from '@/Components/ui/UiTextarea.vue';
 import UiPriceTag from '@/Components/ui/UiPriceTag.vue';
 import UiRating from '@/Components/ui/UiRating.vue';
 import UiQuantityStepper from '@/Components/ui/UiQuantityStepper.vue';
 import ProductCard from '@/Components/product/ProductCard.vue';
 import type { ProductCardItem, ProductDetail, ProductVariantItem } from '@/types/catalogue';
 
+interface ReviewItem {
+    id: number;
+    author: string;
+    rating: number;
+    title: string | null;
+    body: string;
+    verified_purchase: boolean;
+    created_at: string | null;
+}
+
 const props = defineProps<{
     product: ProductDetail;
+    reviews: ReviewItem[];
     relatedProducts: ProductCardItem[];
 }>();
 
-const page = usePage<{ wishlistIds: number[] }>();
+const page = usePage<{
+    auth: { user: { id: number; name: string } | null };
+    wishlistIds: number[];
+}>();
+
+const reviewForm = useForm({
+    rating: 5,
+    title: '',
+    body: '',
+});
+
+function submitReview(): void {
+    reviewForm.post(`/products/${props.product.slug}/reviews`, {
+        preserveScroll: true,
+        onSuccess: () => reviewForm.reset(),
+    });
+}
 const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
 const addingToBasket = ref(false);
 const activeImageIndex = ref(0);
@@ -440,6 +469,103 @@ function toggleWishlist(): void {
                     </div>
                 </div>
             </div>
+
+            <!-- Customer Reviews -->
+            <section class="border-line mt-16 border-t pt-12">
+                <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                    <div class="lg:col-span-7">
+                        <h2 class="text-ink font-serif text-2xl font-semibold">
+                            Customer reviews ({{ reviews.length }})
+                        </h2>
+
+                        <div v-if="reviews.length > 0" class="mt-6 space-y-5">
+                            <article
+                                v-for="review in reviews"
+                                :key="review.id"
+                                class="border-line bg-paper rounded-xl border p-5"
+                            >
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <UiRating :rating="review.rating" />
+                                        <UiBadge v-if="review.verified_purchase" variant="green">
+                                            Verified purchase
+                                        </UiBadge>
+                                    </div>
+                                    <span class="text-xs text-stone-600">
+                                        {{ review.author }} · {{ review.created_at }}
+                                    </span>
+                                </div>
+                                <h3 v-if="review.title" class="text-ink mt-2 text-sm font-semibold">
+                                    {{ review.title }}
+                                </h3>
+                                <p class="mt-1.5 text-sm leading-relaxed text-stone-600">
+                                    {{ review.body }}
+                                </p>
+                            </article>
+                        </div>
+                        <p v-else class="mt-4 text-sm text-stone-600">
+                            No reviews yet. Be the first to share your thoughts.
+                        </p>
+                    </div>
+
+                    <div class="lg:col-span-5">
+                        <div class="border-line bg-paper rounded-xl border p-6">
+                            <h3 class="text-ink font-serif text-lg font-semibold">
+                                Write a review
+                            </h3>
+                            <form
+                                v-if="page.props.auth.user"
+                                class="mt-4 space-y-4"
+                                @submit.prevent="submitReview"
+                            >
+                                <div>
+                                    <label class="text-ink mb-1.5 block text-sm font-medium">
+                                        Rating
+                                    </label>
+                                    <div class="flex gap-2">
+                                        <button
+                                            v-for="star in 5"
+                                            :key="star"
+                                            type="button"
+                                            :class="[
+                                                'h-10 w-10 cursor-pointer rounded-lg border text-sm font-semibold',
+                                                reviewForm.rating >= star
+                                                    ? 'border-brand-gold bg-brand-gold-soft text-brand-gold'
+                                                    : 'border-line text-stone-400',
+                                            ]"
+                                            @click="reviewForm.rating = star"
+                                        >
+                                            {{ star }}★
+                                        </button>
+                                    </div>
+                                </div>
+                                <UiInput
+                                    v-model="reviewForm.title"
+                                    label="Headline (optional)"
+                                    :error="reviewForm.errors.title"
+                                />
+                                <UiTextarea
+                                    v-model="reviewForm.body"
+                                    label="Your review"
+                                    :rows="3"
+                                    required
+                                    :error="reviewForm.errors.body"
+                                />
+                                <UiButton type="submit" :loading="reviewForm.processing">
+                                    Submit review
+                                </UiButton>
+                            </form>
+                            <p v-else class="mt-3 text-sm text-stone-600">
+                                Please
+                                <Link href="/login" class="text-brand-green font-medium underline">
+                                    sign in
+                                </Link>
+                                to leave a review.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- Related products -->
             <section v-if="relatedProducts.length > 0" class="mt-16">

@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\ReturnStatus;
+use App\Mail\ReturnStatusMail;
+use App\Models\Order;
+use App\Models\OrderReturn;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+
+class ReturnService
+{
+    public function __construct(
+        private readonly OrderService $orderService,
+    ) {}
+
+    /**
+     * @param  list<array{order_item_id: int, quantity: int}>  $items
+     */
+    public function requestReturn(
+        Order $order,
+        ?User $user,
+        string $reason,
+        ?string $customerComment,
+        array $items,
+    ): OrderReturn {
+        $return = DB::transaction(function () use ($order, $user, $reason, $customerComment, $items): OrderReturn {
+            $return = $order->returns()->create([
+                'user_id' => $user?->id,
+                'status' => ReturnStatus::Requested,
+                'reason' => $reason,
+                'customer_comment' => $customerComment,
+            ]);
+
+            foreach ($items as $line) {
+                $return->items()->create([
+                    'order_item_id' => $line['order_item_id'],
+                    'quantity' => $line['quantity'],
+                ]);
+            }
+
+            return $return;
+        });
+
+        Mail::to($order->email)->queue(new ReturnStatusMail($order, $return));
+
+        return $return;
+    }
+
+    public function updateStatus(OrderReturn $return, ReturnStatus $status, ?string $adminNote = null): void
+    {
+        $return->update([
+            'status' => $status,
+            'admin_note' => $adminNote ?? $return->admin_note,
+        ]);
+
+        $return->loadMissing('order');
+        Mail::to($return->order->email)->queue(new ReturnStatusMail($return->order, $return));
+    }
+
+    public function refundReturn(OrderReturn $return, int $amountPence, ?User $actor = null, bool $restock = true): void
+    {
+        $return->loadMissing('order');
+
+        $this->orderService->issueRefund(
+            order: $return->order,
+            amountPence: $amountPence,
+            reason: "Return #{$return->id}: {$return->reason}",
+            actor: $actor,
+            restock: $restock,
+        );
+
+        $this->updateStatus($return, ReturnStatus::Refunded);
+    }
+}

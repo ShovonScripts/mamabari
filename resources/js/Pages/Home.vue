@@ -7,6 +7,12 @@ import ProductCard from '@/Components/product/ProductCard.vue';
 import type { CategorySummary, ProductCardItem } from '@/types/catalogue';
 
 defineProps<{
+    heroBanner?: {
+        title: string;
+        subtitle: string | null;
+        cta_label: string | null;
+        cta_url: string | null;
+    } | null;
     categories: CategorySummary[];
     featuredProducts: ProductCardItem[];
 }>();
@@ -24,16 +30,22 @@ defineProps<{
                     <h1
                         class="text-ink mt-4 font-serif text-4xl font-semibold tracking-tight sm:text-5xl"
                     >
-                        Bangladeshi heritage, curated for modern UK homes.
+                        {{
+                            heroBanner?.title ??
+                            'Bangladeshi heritage, curated for modern UK homes.'
+                        }}
                     </h1>
                     <p class="mt-5 text-base leading-relaxed text-stone-600 sm:text-lg">
-                        Discover handwoven Jamdani sarees, breathable cotton Panjabis, Bengali and
-                        English literature, terracotta crafts, and Sylheti teas — all held in UK
-                        stock.
+                        {{
+                            heroBanner?.subtitle ??
+                            'Discover handwoven Jamdani sarees, breathable cotton Panjabis, Bengali and English literature, terracotta crafts, and Sylheti teas — all held in UK stock.'
+                        }}
                     </p>
                     <div class="mt-8 flex flex-wrap gap-3">
-                        <Link href="/shop">
-                            <UiButton size="lg">Explore the catalogue</UiButton>
+                        <Link :href="heroBanner?.cta_url ?? '/shop'">
+                            <UiButton size="lg">
+                                {{ heroBanner?.cta_label ?? 'Explore the catalogue' }}
+                            </UiButton>
                         </Link>
                         <Link href="/category/books">
                             <UiButton variant="secondary" size="lg">Browse Bengali books</UiButton>

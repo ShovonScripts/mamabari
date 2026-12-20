@@ -145,6 +145,14 @@ class Order extends Model
     }
 
     /**
+     * @return HasMany<OrderReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

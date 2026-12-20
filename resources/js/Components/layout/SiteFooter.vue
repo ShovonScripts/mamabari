@@ -1,7 +1,21 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
+import UiInput from '@/Components/ui/UiInput.vue';
+import UiButton from '@/Components/ui/UiButton.vue';
 
 const currentYear = new Date().getFullYear();
+
+const newsletterForm = useForm({
+    email: '',
+    website: '',
+});
+
+function subscribe(): void {
+    newsletterForm.post('/newsletter', {
+        preserveScroll: true,
+        onSuccess: () => newsletterForm.reset(),
+    });
+}
 </script>
 
 <template>
@@ -40,6 +54,27 @@ const currentYear = new Date().getFullYear();
                         Curated Bangladeshi heritage, contemporary craft, and literature, stocked in
                         the UK for prompt nationwide delivery.
                     </p>
+                    <form class="mt-4 flex gap-2" @submit.prevent="subscribe">
+                        <input
+                            v-model="newsletterForm.website"
+                            type="text"
+                            name="website"
+                            class="hidden"
+                            tabindex="-1"
+                            autocomplete="off"
+                            aria-hidden="true"
+                        />
+                        <UiInput
+                            v-model="newsletterForm.email"
+                            type="email"
+                            placeholder="Your email for updates"
+                            aria-label="Newsletter email address"
+                            required
+                        />
+                        <UiButton type="submit" size="sm" :loading="newsletterForm.processing">
+                            Join
+                        </UiButton>
+                    </form>
                 </div>
 
                 <div>

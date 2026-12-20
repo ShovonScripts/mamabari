@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
+use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Product;
 use Inertia\Inertia;
@@ -29,7 +30,14 @@ class HomeController extends Controller
             ->limit(8)
             ->get();
 
+        $heroBanner = Banner::query()
+            ->live()
+            ->where('placement', 'hero')
+            ->orderBy('sort_order')
+            ->first(['id', 'title', 'subtitle', 'cta_label', 'cta_url', 'image']);
+
         return Inertia::render('Home', [
+            'heroBanner' => $heroBanner,
             'categories' => $categories,
             'featuredProducts' => ProductCardResource::collection($featuredProducts)->resolve(),
         ]);

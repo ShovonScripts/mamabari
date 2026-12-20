@@ -35,11 +35,11 @@ Mark items `[x]` when done and passing quality gates (doc 13). Do not skip ahead
 - [x] Customer order history, tracking timeline, guest tracking
 
 ## Phase 4 – Engagement and Content
-- [ ] Reviews + moderation + rating aggregates
-- [ ] Banners, homepage sections builder, announcement bar
-- [ ] CMS pages (legal/info) with seeded templates, contact form, newsletter double opt-in
-- [ ] Returns & refunds workflow (customer + admin)
-- [ ] Notifications (all in doc 08)
+- [x] Reviews + moderation + rating aggregates
+- [x] Banners, homepage sections builder, announcement bar
+- [x] CMS pages (legal/info) with seeded templates, contact form, newsletter double opt-in
+- [x] Returns & refunds workflow (customer + admin)
+- [x] Notifications (all in doc 08)
 
 ## Phase 5 – Admin Intelligence
 - [ ] Dashboard widgets
@@ -67,3 +67,4 @@ _Agent: append dated one-line notes here when finishing each phase._
 - 2026-12-20: Phase 1 complete — Catalogue schema/models/factories, Filament Catalogue & Tax resources + variant generator, Bangladeshi catalogue seeder with local WebP media, storefront listing/filters/sorting, PDP with variants & JSON-LD, and FULLTEXT search + suggestions.
 - 2026-12-20: Phase 2 complete — Auth (register/login/reset/verify + throttling), customer dashboard & UK address book (with IDOR protection & postcode normalisation), guest/user basket + mini-basket drawer + merge on login, wishlist, coupons + Filament `CouponResource`, and basket stock validation.
 - 2026-12-20: Phase 3 complete — UK shipping zones/methods/rates + quote API, `PricingService` (UK VAT extraction + discounts + delivery), `InventoryService` atomic stock reservation/release, `StripeGateway` + idempotent webhooks, checkout + order confirmation polling, DomPDF VAT invoices, queued confirmation/dispatch emails, Filament `OrderResource` & `ShippingZoneResource`, customer order history, and guest order tracking.
+- 2026-12-20: Phase 4 complete — Product reviews + moderation + rating aggregates, banners/homepage sections/announcement bar, seeded UK legal CMS pages, contact form (honeypot + throttled), newsletter double opt-in, returns workflow, queued emails, and Filament resources (`Review`, `Banner`, `Page`, `ContactMessage`, `OrderReturn`).

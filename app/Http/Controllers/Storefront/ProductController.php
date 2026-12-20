@@ -129,6 +129,20 @@ class ProductController extends Controller
                 'variants' => $variants,
                 'specs' => $specs,
             ],
+            'reviews' => $product->reviews()
+                ->approved()
+                ->with('user:id,name')
+                ->latest()
+                ->get()
+                ->map(fn ($review): array => [
+                    'id' => $review->id,
+                    'author' => $review->user->name ?? 'Customer',
+                    'rating' => $review->rating,
+                    'title' => $review->title,
+                    'body' => $review->body,
+                    'verified_purchase' => $review->order_item_id !== null,
+                    'created_at' => $review->created_at?->format('d/m/Y'),
+                ])->values()->all(),
             'relatedProducts' => ProductCardResource::collection($product->relatedProducts)->resolve(),
         ]);
     }

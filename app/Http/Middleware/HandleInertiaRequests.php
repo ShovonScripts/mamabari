@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\CartService;
+use App\Services\SettingsService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,8 +41,13 @@ class HandleInertiaRequests extends Middleware
             ? $user->wishlists()->pluck('product_id')->all()
             : [];
 
+        $settings = app(SettingsService::class);
+
         return [
             ...parent::share($request),
+            'announcementBar' => (bool) $settings->get('announcement_bar_enabled', true)
+                ? (string) $settings->get('announcement_bar_text', 'Free UK delivery on orders over £60 · Dispatched from London')
+                : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

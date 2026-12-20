@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
+import UiInput from '@/Components/ui/UiInput.vue';
+import UiTextarea from '@/Components/ui/UiTextarea.vue';
 import { formatPence } from '@/Composables/useFormatPrice';
 
-defineProps<{
+const props = defineProps<{
     order: {
         number: string;
         status_label: string;
@@ -33,6 +36,22 @@ defineProps<{
         has_invoice: boolean;
     };
 }>();
+
+const showReturnForm = ref(false);
+const returnForm = useForm({
+    reason: '',
+    customer_comment: '',
+});
+
+function submitReturn(): void {
+    returnForm.post(`/account/orders/${props.order.number}/returns`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            returnForm.reset();
+            showReturnForm.value = false;
+        },
+    });
+}
 </script>
 
 <template>
@@ -110,6 +129,42 @@ defineProps<{
                                 </a>
                             </li>
                         </ul>
+                    </div>
+
+                    <div class="border-line bg-paper rounded-xl border p-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-ink font-serif text-lg font-semibold">
+                                Need to return an item?
+                            </h2>
+                            <UiButton
+                                variant="secondary"
+                                size="sm"
+                                @click="showReturnForm = !showReturnForm"
+                            >
+                                {{ showReturnForm ? 'Cancel' : 'Request return' }}
+                            </UiButton>
+                        </div>
+                        <form
+                            v-if="showReturnForm"
+                            class="mt-4 space-y-3"
+                            @submit.prevent="submitReturn"
+                        >
+                            <UiInput
+                                v-model="returnForm.reason"
+                                label="Reason for return"
+                                placeholder="e.g. Size did not fit, changed mind"
+                                required
+                                :error="returnForm.errors.reason"
+                            />
+                            <UiTextarea
+                                v-model="returnForm.customer_comment"
+                                label="Additional details (optional)"
+                                :rows="2"
+                            />
+                            <UiButton type="submit" :loading="returnForm.processing">
+                                Submit return request
+                            </UiButton>
+                        </form>
                     </div>
                 </div>
 

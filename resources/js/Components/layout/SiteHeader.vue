@@ -10,6 +10,7 @@ import { formatPence } from '@/Composables/useFormatPrice';
 import type { BasketSummary } from '@/types/basket';
 
 const page = usePage<{
+    announcementBar?: string | null;
     auth: { user: { id: number; name: string; email: string } | null };
     basket: BasketSummary;
     wishlistIds: number[];
@@ -80,11 +81,11 @@ const navLinks = [
 </script>
 
 <template>
-    <div class="bg-brand-green text-white">
+    <div v-if="page.props.announcementBar" class="bg-brand-green text-white">
         <div
             class="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-sm"
         >
-            Free UK delivery on orders over £60 · Dispatched from London
+            {{ page.props.announcementBar }}
         </div>
     </div>
 
