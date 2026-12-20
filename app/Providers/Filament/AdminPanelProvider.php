@@ -32,12 +32,26 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Mamabari Admin')
             ->brandLogo(fn (): HtmlString => new HtmlString(
-                '<div style="display:flex;flex-direction:column;align-items:center;line-height:1.1;">'.
-                '<span style="font-family:Georgia,serif;font-size:1.55rem;font-weight:700;color:#0B5D3B;letter-spacing:-0.01em;">Mamabari</span>'.
-                '<span style="font-size:0.72rem;font-weight:600;color:#A84A2C;margin-top:2px;">মামাবাড়ি · Admin Portal</span>'.
+                '<div class="mb-brand-wrap">'.
+                '<span class="mb-brand-mark">M</span>'.
+                '<span class="mb-brand-text">'.
+                '<span class="mb-brand-name">Mamabari</span>'.
+                '<span class="mb-brand-sub">মামাবাড়ি · Admin</span>'.
+                '</span>'.
                 '</div>',
             ))
+            ->brandLogoHeight('2.5rem')
             ->darkMode(false)
+            ->spa()
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('16.5rem')
+            ->navigationGroups([
+                'Sales',
+                'Catalogue',
+                'Customers',
+                'Marketing',
+                'Settings',
+            ])
             ->login()
             ->profile()
             ->multiFactorAuthentication([

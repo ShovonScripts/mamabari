@@ -28,6 +28,23 @@ class ProductResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Catalogue';
 
+    protected static ?int $navigationSort = 1;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $low = Product::query()
+            ->where('track_inventory', true)
+            ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
+            ->count();
+
+        return $low > 0 ? (string) $low : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return ProductForm::configure($schema);

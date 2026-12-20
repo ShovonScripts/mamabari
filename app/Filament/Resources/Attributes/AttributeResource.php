@@ -26,6 +26,8 @@ class AttributeResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Catalogue';
 
+    protected static ?int $navigationSort = 3;
+
     public static function form(Schema $schema): Schema
     {
         return AttributeForm::configure($schema);
