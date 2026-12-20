@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "barryvdh/laravel-dompdf": "^3.1",
         "filament/filament": "^5.12",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^12.0",
@@ -14,6 +15,7 @@
         "spatie/laravel-medialibrary": "^11.25",
         "spatie/laravel-permission": "^6.25",
         "spatie/laravel-sluggable": "^3.8",
+        "stripe/stripe-php": "^24.0",
         "tightenco/ziggy": "^2.7"
     },
     "require-dev": {
