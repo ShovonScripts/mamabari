@@ -43,7 +43,7 @@ class CheckoutController extends Controller
         $user = $request->user();
         $addresses = $user !== null ? $user->addresses()->get() : collect();
         $defaultAddress = $addresses->firstWhere('is_default_shipping', true) ?? $addresses->first();
-        $initialPostcode = $defaultAddress?->postcode ?? 'E1 6RF';
+        $initialPostcode = $defaultAddress->postcode ?? 'E1 6RF';
 
         $calc = $this->pricingService->calculateCart($cart, null, $user);
         $afterDiscount = max(0, $calc['subtotal_pence'] - $calc['discount_pence']);
