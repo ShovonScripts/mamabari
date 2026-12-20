@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\Banner;
 use App\Services\CartService;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
@@ -48,6 +49,32 @@ class HandleInertiaRequests extends Middleware
             'announcementBar' => (bool) $settings->get('announcement_bar_enabled', true)
                 ? (string) $settings->get('announcement_bar_text', 'Free UK delivery on orders over £60 · Dispatched from London')
                 : null,
+            'popupBanner' => function (): ?array {
+                $banner = Banner::query()
+                    ->live()
+                    ->where('placement', 'popup')
+                    ->whereNotNull('image')
+                    ->orderBy('sort_order')
+                    ->first();
+
+                if ($banner === null || empty($banner->image)) {
+                    return null;
+                }
+
+                $imageUrl = str_starts_with($banner->image, 'http://') || str_starts_with($banner->image, 'https://') || str_starts_with($banner->image, '/')
+                    ? $banner->image
+                    : asset('storage/'.$banner->image);
+
+                return [
+                    'id' => $banner->id,
+                    'title' => $banner->title,
+                    'subtitle' => $banner->subtitle,
+                    'cta_label' => $banner->cta_label,
+                    'cta_url' => $banner->cta_url,
+                    'image_url' => $imageUrl,
+                    'version' => $banner->updated_at->timestamp ?? 1,
+                ];
+            },
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

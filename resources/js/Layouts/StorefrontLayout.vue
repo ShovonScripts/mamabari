@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/vue3';
 import SiteHeader from '@/Components/layout/SiteHeader.vue';
 import SiteFooter from '@/Components/layout/SiteFooter.vue';
 import CookieBanner from '@/Components/layout/CookieBanner.vue';
+import PopupBanner from '@/Components/layout/PopupBanner.vue';
 import UiToastContainer from '@/Components/ui/UiToastContainer.vue';
 import { useToast } from '@/Composables/useToast';
 
@@ -43,6 +44,7 @@ watch(
         </main>
 
         <SiteFooter />
+        <PopupBanner />
         <CookieBanner />
         <UiToastContainer />
     </div>
