@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\ProductType;
 use App\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Controller;
 use App\Models\Combo;
 use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -76,14 +78,29 @@ class ComboController extends Controller
         $added = 0;
 
         try {
-            foreach ($combo->items as $item) {
-                if ($item->product === null) {
-                    continue;
+            $added = DB::transaction(function () use ($combo, $cart): int {
+                $count = 0;
+
+                foreach ($combo->items as $item) {
+                    if ($item->product === null) {
+                        continue;
+                    }
+
+                    $variant = null;
+                    if ($item->product->type === ProductType::Variable) {
+                        $variant = $item->product->variants()
+                            ->where('is_active', true)
+                            ->where('stock_quantity', '>', 0)
+                            ->orderBy('sort_order')
+                            ->first();
+                    }
+
+                    $this->cartService->addItem($cart, $item->product, $variant, $item->quantity);
+                    $count++;
                 }
 
-                $this->cartService->addItem($cart, $item->product, null, $item->quantity);
-                $added++;
-            }
+                return $count;
+            });
         } catch (InsufficientStockException $e) {
             return back()->with('error', $e->getMessage());
         }

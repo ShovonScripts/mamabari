@@ -63,9 +63,17 @@ class ProductVariant extends Model
         );
     }
 
-    public function effectivePricePence(): int
+    public function effectivePricePence(?int $fallbackBasePricePence = null): int
     {
-        return $this->price_pence ?? $this->product->base_price_pence;
+        if ($this->price_pence !== null) {
+            return $this->price_pence;
+        }
+
+        if ($fallbackBasePricePence !== null) {
+            return $fallbackBasePricePence;
+        }
+
+        return $this->product->base_price_pence;
     }
 
     public function label(): string

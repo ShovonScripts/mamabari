@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Services\ReturnService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class ReturnController extends Controller
 {
@@ -27,13 +28,17 @@ class ReturnController extends Controller
             'quantity' => $item->quantity,
         ])->values()->all();
 
-        $returns->requestReturn(
-            order: $order,
-            user: $request->user(),
-            reason: $validated['reason'],
-            customerComment: $validated['customer_comment'] ?? null,
-            items: $items,
-        );
+        try {
+            $returns->requestReturn(
+                order: $order,
+                user: $request->user(),
+                reason: $validated['reason'],
+                customerComment: $validated['customer_comment'] ?? null,
+                items: $items,
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Your return request has been submitted. We will email you with next steps.');
     }

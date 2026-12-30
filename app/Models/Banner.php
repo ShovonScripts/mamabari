@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -23,6 +24,8 @@ use Illuminate\Support\Carbon;
  */
 class Banner extends Model
 {
+    public const POPUP_CACHE_KEY = 'mamabari.banner.popup';
+
     protected $fillable = [
         'title',
         'subtitle',
@@ -35,6 +38,12 @@ class Banner extends Model
         'sort_order',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(static fn () => Cache::forget(self::POPUP_CACHE_KEY));
+        static::deleted(static fn () => Cache::forget(self::POPUP_CACHE_KEY));
+    }
 
     /**
      * @param  Builder<Banner>  $query

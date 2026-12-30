@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
 class MailConfigService
@@ -40,7 +40,17 @@ class MailConfigService
     {
         $values = [];
         foreach ($this->defaults() as $key => $default) {
-            $values[$key] = $this->settings->get($key, $default);
+            $raw = $this->settings->get($key, $default);
+
+            if ($key === 'smtp_password' && is_string($raw) && str_starts_with($raw, 'enc:')) {
+                try {
+                    $raw = Crypt::decryptString(substr($raw, 4));
+                } catch (Throwable) {
+                    $raw = '';
+                }
+            }
+
+            $values[$key] = $raw;
         }
 
         return $values;
@@ -58,6 +68,10 @@ class MailConfigService
 
             if (is_bool($default)) {
                 $this->settings->set($key, (bool) $data[$key], 'mail');
+            } elseif ($key === 'smtp_password') {
+                $password = (string) $data[$key];
+                $stored = $password !== '' ? 'enc:'.Crypt::encryptString($password) : '';
+                $this->settings->set($key, $stored, 'mail');
             } else {
                 $this->settings->set($key, trim((string) $data[$key]), 'mail');
             }
@@ -74,10 +88,6 @@ class MailConfigService
     public function applyRuntimeConfig(?array $override = null): void
     {
         try {
-            if ($override === null && ! Schema::hasTable('settings')) {
-                return;
-            }
-
             $cfg = $override ?? $this->getSettings();
             if ($override === null && ! (bool) $cfg['smtp_enabled']) {
                 return;

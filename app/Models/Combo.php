@@ -106,7 +106,7 @@ class Combo extends Model
             return $this->image;
         }
 
-        return asset('storage/'.$this->image);
+        return '/storage/'.ltrim($this->image, '/');
     }
 
     /**

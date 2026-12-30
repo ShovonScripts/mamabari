@@ -31,6 +31,8 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
+        $product->variants->each(fn (ProductVariant $v) => $v->setRelation('product', $product));
+
         $images = $product->getMedia('gallery')->map(fn ($media): array => [
             'id' => $media->id,
             'thumb' => $media->getUrl('thumb'),
@@ -66,7 +68,7 @@ class ProductController extends Controller
         $variants = $product->variants->map(fn (ProductVariant $v): array => [
             'id' => $v->id,
             'sku' => $v->sku,
-            'price_pence' => $v->effectivePricePence(),
+            'price_pence' => $v->effectivePricePence($product->base_price_pence),
             'compare_at_price_pence' => $v->compare_at_price_pence ?? $product->compare_at_price_pence,
             'stock_quantity' => $v->stock_quantity,
             'label' => $v->label(),

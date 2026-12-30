@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Enums\ReturnStatus;
 use App\Mail\ReturnStatusMail;
 use App\Models\Order;
@@ -11,6 +12,7 @@ use App\Models\OrderReturn;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 
 class ReturnService
 {
@@ -28,6 +30,22 @@ class ReturnService
         ?string $customerComment,
         array $items,
     ): OrderReturn {
+        if (in_array($order->status, [OrderStatus::AwaitingPayment, OrderStatus::Cancelled, OrderStatus::Refunded], true)) {
+            throw new RuntimeException('This order is not eligible for a return request.');
+        }
+
+        $hasOpenReturn = $order->returns()
+            ->whereIn('status', [
+                ReturnStatus::Requested->value,
+                ReturnStatus::Approved->value,
+                ReturnStatus::Received->value,
+            ])
+            ->exists();
+
+        if ($hasOpenReturn) {
+            throw new RuntimeException('A return request is already open for this order.');
+        }
+
         $return = DB::transaction(function () use ($order, $user, $reason, $customerComment, $items): OrderReturn {
             $return = $order->returns()->create([
                 'user_id' => $user?->id,

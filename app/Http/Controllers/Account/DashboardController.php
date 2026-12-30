@@ -21,6 +21,12 @@ class DashboardController extends Controller
         return Inertia::render('Account/Dashboard', [
             'addressesCount' => $user?->addresses()->count() ?? 0,
             'wishlistCount' => $user?->wishlists()->count() ?? 0,
+            'profile' => $user ? [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'marketing_opt_in' => (bool) $user->marketing_opt_in,
+            ] : null,
         ]);
     }
 

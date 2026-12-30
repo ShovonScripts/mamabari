@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Account;
 
+use App\Enums\OrderStatus;
+use App\Enums\ReturnStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\InvoiceService;
@@ -43,11 +45,19 @@ class OrderController extends Controller
     public function show(string $number): Response
     {
         $order = Order::query()
-            ->with(['items', 'shippingAddress', 'statusHistories', 'shipments', 'invoice'])
+            ->with(['items', 'shippingAddress', 'statusHistories', 'shipments', 'invoice', 'returns'])
             ->where('number', $number)
             ->firstOrFail();
 
         $this->authorize('view', $order);
+
+        $activeReturn = $order->returns
+            ->whereIn('status', [ReturnStatus::Requested, ReturnStatus::Approved, ReturnStatus::Received])
+            ->sortByDesc('id')
+            ->first();
+
+        $canRequestReturn = $activeReturn === null
+            && ! in_array($order->status, [OrderStatus::AwaitingPayment, OrderStatus::Cancelled, OrderStatus::Refunded], true);
 
         return Inertia::render('Account/Orders/Show', [
             'order' => [
@@ -72,6 +82,13 @@ class OrderController extends Controller
                     'created_at' => $h->created_at?->format('d/m/Y H:i'),
                 ])->values()->all(),
                 'has_invoice' => $order->invoice !== null,
+                'can_request_return' => $canRequestReturn,
+                'active_return' => $activeReturn ? [
+                    'id' => $activeReturn->id,
+                    'status' => $activeReturn->status->value,
+                    'status_label' => $activeReturn->status->label(),
+                    'reason' => $activeReturn->reason,
+                ] : null,
             ],
         ]);
     }

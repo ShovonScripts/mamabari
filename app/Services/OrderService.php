@@ -10,6 +10,7 @@ use App\Enums\PaymentStatus;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OrderShippedMail;
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\CouponUsage;
 use App\Models\Order;
 use App\Models\Payment;
@@ -129,15 +130,25 @@ class OrderService
             // Reserve stock atomically with lockForUpdate()
             $this->inventory->reserveForOrder($order);
 
-            // Record coupon usage if applied
+            // Record coupon usage atomically with lockForUpdate() to prevent limit races
             if ($cart->coupon !== null && $calculated['coupon_code'] !== null) {
+                $lockedCoupon = Coupon::query()->whereKey($cart->coupon->id)->lockForUpdate()->first();
+
+                if ($lockedCoupon === null || ! $lockedCoupon->is_active) {
+                    throw new RuntimeException('This voucher code is no longer active.');
+                }
+
+                if ($lockedCoupon->usage_limit !== null && $lockedCoupon->used_count >= $lockedCoupon->usage_limit) {
+                    throw new RuntimeException('This voucher code has reached its usage limit.');
+                }
+
                 CouponUsage::query()->create([
-                    'coupon_id' => $cart->coupon->id,
+                    'coupon_id' => $lockedCoupon->id,
                     'user_id' => $user?->id,
                     'order_id' => $order->id,
                     'discount_pence' => $calculated['discount_pence'],
                 ]);
-                $cart->coupon->increment('used_count');
+                $lockedCoupon->increment('used_count');
             }
 
             return $order;

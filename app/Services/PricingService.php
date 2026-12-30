@@ -69,7 +69,7 @@ class PricingService
         foreach ($cart->items as $item) {
             /** @var CartItem $item */
             $unitPrice = $item->variant !== null
-                ? $item->variant->effectivePricePence()
+                ? $item->variant->effectivePricePence($item->product->base_price_pence)
                 : $item->product->base_price_pence;
 
             $lineGross = $unitPrice * $item->quantity;
@@ -160,13 +160,19 @@ class PricingService
         $shippingPence = 0;
 
         if ($shippingMethod !== null) {
-            $shippingPence = $this->shipping->calculateMethodPrice(
+            $computedShipping = $this->shipping->calculateMethodPrice(
                 $shippingMethod,
                 $afterDiscount,
                 $totalWeightGrams,
                 null,
                 $freeShippingByCoupon,
-            ) ?? 0;
+            );
+
+            if ($computedShipping === null) {
+                throw new \RuntimeException('The selected delivery method is not available for your basket.');
+            }
+
+            $shippingPence = $computedShipping;
         }
 
         // Extract 20% VAT on delivery if applicable

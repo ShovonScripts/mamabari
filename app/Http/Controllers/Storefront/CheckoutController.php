@@ -20,6 +20,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Throwable;
 
 class CheckoutController extends Controller
 {
@@ -88,10 +90,22 @@ class CheckoutController extends Controller
             'accept_terms' => ['accepted'],
         ]);
 
+        $validated['email'] = strtolower(trim($validated['email']));
         $validated['shipping_address']['postcode'] = UkPostcode::normalise($validated['shipping_address']['postcode']);
 
         $cart = $this->cartService->resolveFromRequest($request);
+        $this->cartService->validateAndSync($cart);
         $shippingMethod = ShippingMethod::query()->where('is_active', true)->findOrFail($validated['shipping_method_id']);
+
+        $zone = $this->shippingService->resolveZone($validated['shipping_address']['postcode']);
+        if ($zone === null || $shippingMethod->zone_id !== $zone->id) {
+            return response()->json([
+                'message' => 'The selected delivery method is not valid for your UK postcode.',
+                'errors' => [
+                    'shipping_method_id' => ['Please choose a delivery method available for your postcode.'],
+                ],
+            ], 422);
+        }
 
         try {
             $order = $this->orderService->createFromCart(
@@ -101,11 +115,27 @@ class CheckoutController extends Controller
                 user: $request->user(),
                 ipAddress: $request->ip(),
             );
-        } catch (InsufficientStockException $e) {
+        } catch (InsufficientStockException|RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $paymentSession = $this->paymentGateway->createPayment($order);
+        try {
+            $paymentSession = $this->paymentGateway->createPayment($order);
+        } catch (Throwable $e) {
+            report($e);
+            $this->orderService->cancel($order, $request->user(), 'Payment session creation failed.');
+
+            return response()->json([
+                'message' => 'Payment service is temporarily unavailable. Please try again shortly.',
+            ], 503);
+        }
+
+        // Remember order number in session so guest purchaser can view completion & status
+        $recentOrders = array_values(array_unique([
+            ...((array) $request->session()->get('recent_order_numbers', [])),
+            $order->number,
+        ]));
+        $request->session()->put('recent_order_numbers', array_slice($recentOrders, -10));
 
         // Clear basket once order is created and stock reserved
         $cart->items()->delete();
@@ -125,6 +155,8 @@ class CheckoutController extends Controller
             ->with(['items', 'shippingAddress', 'invoice'])
             ->where('number', $orderNumber)
             ->firstOrFail();
+
+        $this->authorizeOrderAccess($request, $order);
 
         return Inertia::render('Checkout/Complete', [
             'order' => [
@@ -146,13 +178,39 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function status(string $number): JsonResponse
+    public function status(Request $request, string $number): JsonResponse
     {
         $order = Order::query()->where('number', $number)->firstOrFail();
+        $this->authorizeOrderAccess($request, $order);
 
         return response()->json([
             'status' => $order->status->value,
             'payment_status' => $order->payment_status->value,
         ]);
+    }
+
+    private function authorizeOrderAccess(Request $request, Order $order): void
+    {
+        $user = $request->user();
+        if ($user !== null && $user->can('orders.view')) {
+            return;
+        }
+
+        // Logged-in customer orders must be accessed by their owner
+        if ($order->user_id !== null) {
+            if ($user !== null && $order->user_id === $user->id) {
+                return;
+            }
+
+            abort(403, 'You are not authorised to view this order.');
+        }
+
+        // Guest orders are accessible only within the session that placed them
+        $recentOrders = (array) $request->session()->get('recent_order_numbers', []);
+        if (in_array($order->number, $recentOrders, true)) {
+            return;
+        }
+
+        abort(403, 'You are not authorised to view this order.');
     }
 }

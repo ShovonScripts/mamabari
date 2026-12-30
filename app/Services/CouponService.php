@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\CouponType;
+use App\Enums\OrderStatus;
 use App\Exceptions\InvalidCouponException;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\User;
 use App\Support\Money;
 
@@ -45,7 +47,12 @@ class CouponService
         }
 
         if ($coupon->first_order_only && $user !== null) {
-            if ($coupon->usages()->where('user_id', $user->id)->exists()) {
+            $hasPreviousOrder = Order::query()
+                ->where('user_id', $user->id)
+                ->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])
+                ->exists();
+
+            if ($hasPreviousOrder || $coupon->usages()->where('user_id', $user->id)->exists()) {
                 throw new InvalidCouponException('This voucher is only valid on your first order.');
             }
         }

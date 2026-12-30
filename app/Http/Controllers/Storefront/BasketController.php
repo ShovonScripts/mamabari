@@ -24,8 +24,8 @@ class BasketController extends Controller
 
     public function index(Request $request): Response
     {
-        $cart = $this->cartService->resolveFromRequest($request);
-        $warnings = $this->cartService->validateAndSync($cart);
+        $cart = $this->cartService->findFromRequest($request);
+        $warnings = $cart !== null ? $this->cartService->validateAndSync($cart) : [];
 
         return Inertia::render('Basket/Index', [
             'warnings' => $warnings,
@@ -62,7 +62,10 @@ class BasketController extends Controller
             'quantity' => ['required', 'integer', 'min:0', 'max:50'],
         ]);
 
-        $cart = $this->cartService->resolveFromRequest($request);
+        $cart = $this->cartService->findFromRequest($request);
+        if ($cart === null || $item->cart_id !== $cart->id) {
+            abort(403);
+        }
 
         try {
             $this->cartService->updateQuantity($cart, $item, (int) $validated['quantity']);
@@ -75,7 +78,11 @@ class BasketController extends Controller
 
     public function destroy(Request $request, CartItem $item): RedirectResponse
     {
-        $cart = $this->cartService->resolveFromRequest($request);
+        $cart = $this->cartService->findFromRequest($request);
+        if ($cart === null || $item->cart_id !== $cart->id) {
+            abort(403);
+        }
+
         $this->cartService->removeItem($cart, $item);
 
         return back()->with('success', 'Item removed from your basket.');

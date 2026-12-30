@@ -22,9 +22,20 @@ class ShippingQuoteController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $postcode = (string) $request->query('postcode', 'E1 6RF');
-        $cart = $this->cartService->resolveFromRequest($request);
-        $calc = $this->pricingService->calculateCart($cart, null, $request->user());
+        $cart = $this->cartService->findFromRequest($request);
 
+        if ($cart === null) {
+            $quotes = $this->shippingService->quote(
+                postcode: $postcode,
+                subtotalAfterDiscountPence: 0,
+                totalWeightGrams: 0,
+                freeShippingCoupon: false,
+            );
+
+            return response()->json(['data' => $quotes]);
+        }
+
+        $calc = $this->pricingService->calculateCart($cart, null, $request->user());
         $afterDiscount = max(0, $calc['subtotal_pence'] - $calc['discount_pence']);
 
         $quotes = $this->shippingService->quote(

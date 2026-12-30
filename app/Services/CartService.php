@@ -26,6 +26,45 @@ class CartService
         private readonly SettingsService $settings,
     ) {}
 
+    public function findFromRequest(Request $request): ?Cart
+    {
+        $user = $request->user();
+        if ($user !== null) {
+            return Cart::query()->where('user_id', $user->id)->first();
+        }
+
+        $token = $request->session()->get('cart_token');
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        return Cart::query()
+            ->where('session_token', $token)
+            ->whereNull('user_id')
+            ->first();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function emptySummary(): array
+    {
+        $thresholdSetting = $this->settings->get('free_shipping_threshold_pence', 6000);
+        $freeThreshold = is_numeric($thresholdSetting) ? (int) $thresholdSetting : 6000;
+
+        return [
+            'items' => [],
+            'item_count' => 0,
+            'subtotal_pence' => 0,
+            'discount_pence' => 0,
+            'total_before_shipping_pence' => 0,
+            'coupon' => null,
+            'free_shipping_threshold_pence' => $freeThreshold,
+            'remaining_for_free_shipping_pence' => $freeThreshold,
+            'qualifies_for_free_shipping' => false,
+        ];
+    }
+
     public function resolveFromRequest(Request $request): Cart
     {
         $user = $request->user();
@@ -94,7 +133,7 @@ class CartService
         }
 
         $unitPrice = $variant !== null
-            ? $variant->effectivePricePence()
+            ? $variant->effectivePricePence($product->base_price_pence)
             : $product->base_price_pence;
 
         if ($existing !== null) {
@@ -141,7 +180,7 @@ class CartService
         }
 
         $unitPrice = $item->variant !== null
-            ? $item->variant->effectivePricePence()
+            ? $item->variant->effectivePricePence($item->product->base_price_pence)
             : $item->product->base_price_pence;
 
         $item->update([
@@ -190,7 +229,7 @@ class CartService
                 }
 
                 $unitPrice = $guestItem->variant !== null
-                    ? $guestItem->variant->effectivePricePence()
+                    ? $guestItem->variant->effectivePricePence($guestItem->product->base_price_pence)
                     : $guestItem->product->base_price_pence;
 
                 if ($existing !== null) {
@@ -248,7 +287,7 @@ class CartService
             }
 
             $currentPrice = $item->variant !== null
-                ? $item->variant->effectivePricePence()
+                ? $item->variant->effectivePricePence($item->product->base_price_pence)
                 : $item->product->base_price_pence;
 
             if ($item->unit_price_pence !== $currentPrice) {
@@ -272,7 +311,7 @@ class CartService
 
         $items = $cart->items->map(function (CartItem $item): array {
             $unitPrice = $item->variant !== null
-                ? $item->variant->effectivePricePence()
+                ? $item->variant->effectivePricePence($item->product->base_price_pence)
                 : $item->product->base_price_pence;
 
             $available = $this->availableStock($item->product, $item->variant);
