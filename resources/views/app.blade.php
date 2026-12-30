@@ -32,13 +32,16 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content="{{ csrf_token() }}" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="canonical" href="{{ url()->current() }}" />
         @if ($noindex)
             <meta name="robots" content="noindex, nofollow" />
         @else
             <meta name="robots" content="index, follow" />
         @endif
         @if ($defaultDesc !== '')
-            <meta name="description" content="{{ $defaultDesc }}" />
+            <meta inertia="description" head-key="description" name="description" content="{{ $defaultDesc }}" />
             <meta property="og:description" content="{{ $defaultDesc }}" />
             <meta name="twitter:description" content="{{ $defaultDesc }}" />
         @endif
