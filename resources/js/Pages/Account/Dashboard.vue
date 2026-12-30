@@ -5,9 +5,15 @@ import UiInput from '@/Components/ui/UiInput.vue';
 import UiCheckbox from '@/Components/ui/UiCheckbox.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
 
-defineProps<{
+const props = defineProps<{
     addressesCount: number;
     wishlistCount: number;
+    profile?: {
+        name: string;
+        email: string;
+        phone: string;
+        marketing_opt_in: boolean;
+    } | null;
 }>();
 
 const page = usePage<{
@@ -15,13 +21,13 @@ const page = usePage<{
 }>();
 
 const form = useForm({
-    name: page.props.auth.user.name,
-    phone: '',
-    marketing_opt_in: false,
+    name: props.profile?.name ?? page.props.auth.user.name,
+    phone: props.profile?.phone ?? '',
+    marketing_opt_in: props.profile?.marketing_opt_in ?? false,
 });
 
 function updateProfile(): void {
-    form.patch('/account/profile');
+    form.patch('/account/profile', { preserveScroll: true });
 }
 </script>
 
@@ -34,7 +40,7 @@ function updateProfile(): void {
                 <div>
                     <h1 class="text-ink font-serif text-3xl font-semibold">My Account</h1>
                     <p class="mt-1 text-sm text-stone-600">
-                        Signed in as {{ page.props.auth.user.email }}
+                        Signed in as {{ props.profile?.email ?? page.props.auth.user.email }}
                     </p>
                 </div>
                 <UiButton variant="secondary" @click="router.post('/logout')">Sign out</UiButton>
@@ -51,25 +57,25 @@ function updateProfile(): void {
                     </Link>
                     <Link
                         href="/account/orders"
-                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
+                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         My Orders
                     </Link>
                     <Link
                         href="/account/addresses"
-                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
+                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         Addresses ({{ addressesCount }})
                     </Link>
                     <Link
                         href="/wishlist"
-                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
+                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         Wishlist ({{ wishlistCount }})
                     </Link>
                     <a
                         href="/account/export-data"
-                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium"
+                        class="text-ink hover:bg-paper block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         Download my data (GDPR)
                     </a>
@@ -82,6 +88,7 @@ function updateProfile(): void {
                         <UiInput
                             v-model="form.name"
                             label="Full name"
+                            autocomplete="name"
                             required
                             :error="form.errors.name"
                         />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2, ShoppingBag } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
@@ -16,6 +16,7 @@ defineProps<{
 
 const page = usePage<{ basket: BasketSummary }>();
 const basket = computed(() => page.props.basket);
+const updatingItemId = ref<number | null>(null);
 
 const couponForm = useForm({
     code: '',
@@ -28,11 +29,29 @@ const progressPercent = computed(() => {
 });
 
 function updateQty(itemId: number, quantity: number): void {
-    router.patch(`/basket/items/${itemId}`, { quantity }, { preserveScroll: true });
+    if (updatingItemId.value !== null) return;
+    updatingItemId.value = itemId;
+    router.patch(
+        `/basket/items/${itemId}`,
+        { quantity },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                updatingItemId.value = null;
+            },
+        },
+    );
 }
 
 function removeItem(itemId: number): void {
-    router.delete(`/basket/items/${itemId}`, { preserveScroll: true });
+    if (updatingItemId.value !== null) return;
+    updatingItemId.value = itemId;
+    router.delete(`/basket/items/${itemId}`, {
+        preserveScroll: true,
+        onFinish: () => {
+            updatingItemId.value = null;
+        },
+    });
 }
 
 function applyCoupon(): void {
@@ -83,7 +102,7 @@ function removeCoupon(): void {
                         </p>
                         <div class="bg-sand mt-2.5 h-2 w-full overflow-hidden rounded-full">
                             <div
-                                class="bg-brand-green h-full transition-all duration-300"
+                                class="bg-brand-green h-full transition-[width] duration-300 ease-out"
                                 :style="{ width: `${progressPercent}%` }"
                             />
                         </div>
@@ -92,7 +111,10 @@ function removeCoupon(): void {
                     <div
                         v-for="item in basket.items"
                         :key="item.id"
-                        class="border-line bg-paper flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                        :class="[
+                            'border-line bg-paper flex flex-col gap-4 rounded-xl border p-4 transition-opacity sm:flex-row sm:items-center sm:justify-between',
+                            updatingItemId === item.id ? 'opacity-65' : '',
+                        ]"
                     >
                         <div class="flex items-center gap-4">
                             <Link :href="`/product/${item.slug}`" class="shrink-0">
@@ -100,7 +122,7 @@ function removeCoupon(): void {
                                     v-if="item.image_url"
                                     :src="item.image_url"
                                     :alt="item.name"
-                                    class="h-24 w-20 rounded-lg object-cover"
+                                    class="bg-sand h-24 w-20 rounded-lg object-cover"
                                 />
                                 <div
                                     v-else
@@ -129,6 +151,7 @@ function removeCoupon(): void {
                             <UiQuantityStepper
                                 :model-value="item.quantity"
                                 :max="item.max_quantity"
+                                :disabled="updatingItemId === item.id"
                                 @update:model-value="updateQty(item.id, $event)"
                             />
                             <p class="text-ink min-w-[4.5rem] text-right text-sm font-semibold">
@@ -136,7 +159,8 @@ function removeCoupon(): void {
                             </p>
                             <button
                                 type="button"
-                                class="hover:text-brand-red inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-stone-600"
+                                :disabled="updatingItemId === item.id"
+                                class="hover:text-brand-red inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-stone-600 transition-colors disabled:opacity-40"
                                 aria-label="Remove item"
                                 @click="removeItem(item.id)"
                             >
@@ -209,9 +233,9 @@ function removeCoupon(): void {
                             </form>
                         </div>
 
-                        <Link href="/checkout" class="mt-6 block">
-                            <UiButton size="lg" full-width>Proceed to checkout</UiButton>
-                        </Link>
+                        <UiButton href="/checkout" size="lg" full-width class="mt-6">
+                            Proceed to checkout
+                        </UiButton>
                     </div>
                 </div>
             </div>

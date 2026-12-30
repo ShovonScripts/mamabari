@@ -1,17 +1,29 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-vue-next';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Heart,
+    ImageOff,
+    RotateCcw,
+    ShieldCheck,
+    Truck,
+    ZoomIn,
+} from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiBreadcrumbs, { type BreadcrumbItem } from '@/Components/ui/UiBreadcrumbs.vue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
 import UiInput from '@/Components/ui/UiInput.vue';
+import UiModal from '@/Components/ui/UiModal.vue';
 import UiTextarea from '@/Components/ui/UiTextarea.vue';
 import UiPriceTag from '@/Components/ui/UiPriceTag.vue';
 import UiRating from '@/Components/ui/UiRating.vue';
 import UiQuantityStepper from '@/Components/ui/UiQuantityStepper.vue';
 import ProductCard from '@/Components/product/ProductCard.vue';
+import { formatPence } from '@/Composables/useFormatPrice';
+import { useToast } from '@/Composables/useToast';
 import type { ProductCardItem, ProductDetail, ProductVariantItem } from '@/types/catalogue';
 
 interface ReviewItem {
@@ -33,7 +45,13 @@ const props = defineProps<{
 const page = usePage<{
     auth: { user: { id: number; name: string } | null };
     wishlistIds: number[];
+    store?: { free_shipping_threshold_pence?: number };
 }>();
+
+const toast = useToast();
+const freeShippingThreshold = computed(() =>
+    formatPence(page.props.store?.free_shipping_threshold_pence ?? 6000),
+);
 
 const reviewForm = useForm({
     rating: 5,
@@ -47,18 +65,25 @@ function submitReview(): void {
         onSuccess: () => reviewForm.reset(),
     });
 }
+
 const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
 const addingToBasket = ref(false);
 const activeImageIndex = ref(0);
+const imageErrorMap = ref<Record<number, boolean>>({});
+const lightboxOpen = ref(false);
 const quantity = ref(1);
 const activeTab = ref<'description' | 'specs' | 'delivery' | 'size'>('description');
+const mainCtaRef = ref<HTMLElement | null>(null);
+const showStickyBar = ref(false);
 
-// Initialize selected attribute values from first active variant
+// Initialize selected attribute values from first in-stock (or first active) variant
 const selectedAttrValues = ref<Record<number, number>>(
     (() => {
         const initial: Record<number, number> = {};
         if (props.product.variants.length > 0) {
-            const first = props.product.variants[0];
+            const first =
+                props.product.variants.find((v) => v.stock_quantity > 0) ??
+                props.product.variants[0];
             for (const attr of props.product.variant_attributes) {
                 const match = attr.values.find((v) => first.attribute_value_ids.includes(v.id));
                 if (match) {
@@ -83,6 +108,29 @@ const activeVariant = computed<ProductVariantItem | null>(() => {
     );
 });
 
+const isUnavailableCombination = computed(
+    () =>
+        props.product.type === 'variable' &&
+        props.product.variants.length > 0 &&
+        activeVariant.value === null,
+);
+
+function isValueAvailable(attributeId: number, valueId: number): boolean {
+    if (!props.product.track_inventory) {
+        return props.product.variants.some((v) => v.attribute_value_ids.includes(valueId));
+    }
+
+    return props.product.variants.some((variant) => {
+        if (!variant.attribute_value_ids.includes(valueId) || variant.stock_quantity <= 0) {
+            return false;
+        }
+        return Object.entries(selectedAttrValues.value).every(([otherAttrId, otherValId]) => {
+            if (Number(otherAttrId) === attributeId) return true;
+            return variant.attribute_value_ids.includes(otherValId);
+        });
+    });
+}
+
 const displayPricePence = computed(
     () => activeVariant.value?.price_pence ?? props.product.base_price_pence,
 );
@@ -94,16 +142,65 @@ const displayCompareAtPence = computed(
 const displaySku = computed(() => activeVariant.value?.sku ?? props.product.sku);
 
 const availableStock = computed(() => {
+    if (props.product.type === 'variable') {
+        if (activeVariant.value === null) return 0;
+        return props.product.track_inventory ? activeVariant.value.stock_quantity : 99;
+    }
     if (!props.product.track_inventory) {
         return 99;
-    }
-    if (props.product.type === 'variable') {
-        return activeVariant.value?.stock_quantity ?? 0;
     }
     return props.product.stock_quantity;
 });
 
 const isInStock = computed(() => availableStock.value > 0);
+
+watch(availableStock, (stock) => {
+    if (stock > 0 && quantity.value > stock) {
+        quantity.value = stock;
+    }
+});
+
+const currentImage = computed(() => props.product.images[activeImageIndex.value] ?? null);
+const currentImageBroken = computed(() =>
+    currentImage.value ? Boolean(imageErrorMap.value[currentImage.value.id]) : true,
+);
+
+function nextImage(): void {
+    if (props.product.images.length <= 1) return;
+    activeImageIndex.value = (activeImageIndex.value + 1) % props.product.images.length;
+}
+
+function prevImage(): void {
+    if (props.product.images.length <= 1) return;
+    activeImageIndex.value =
+        (activeImageIndex.value - 1 + props.product.images.length) % props.product.images.length;
+}
+
+function handleGalleryKey(event: KeyboardEvent): void {
+    if (!lightboxOpen.value) return;
+    if (event.key === 'ArrowRight') nextImage();
+    if (event.key === 'ArrowLeft') prevImage();
+}
+
+let observer: IntersectionObserver | null = null;
+onMounted(() => {
+    window.addEventListener('keydown', handleGalleryKey);
+    if (typeof IntersectionObserver !== 'undefined' && mainCtaRef.value) {
+        observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                showStickyBar.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            },
+            { threshold: 0 },
+        );
+        observer.observe(mainCtaRef.value);
+    }
+});
+
+onUnmounted(() => {
+    window.removeEventListener('keydown', handleGalleryKey);
+    if (observer) observer.disconnect();
+});
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     const items: BreadcrumbItem[] = [{ label: 'Home', href: '/' }];
@@ -155,7 +252,7 @@ const jsonLdScript = computed(() => {
 });
 
 function handleAddToBasket(): void {
-    if (!isInStock.value) {
+    if (!isInStock.value || isUnavailableCombination.value) {
         return;
     }
     addingToBasket.value = true;
@@ -176,6 +273,11 @@ function handleAddToBasket(): void {
 }
 
 function toggleWishlist(): void {
+    if (!page.props.auth.user) {
+        toast.info('Please sign in to save items to your wishlist.');
+        router.visit('/login');
+        return;
+    }
     router.post(`/wishlist/${props.product.id}`, {}, { preserveScroll: true });
 }
 </script>
@@ -185,6 +287,7 @@ function toggleWishlist(): void {
         <Head :title="product.meta_title">
             <meta
                 v-if="product.meta_description"
+                head-key="description"
                 name="description"
                 :content="product.meta_description"
             />
@@ -192,48 +295,104 @@ function toggleWishlist(): void {
 
         <component :is="'script'" type="application/ld+json">{{ jsonLdScript }}</component>
 
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+        <div class="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:py-12 lg:pb-12">
             <UiBreadcrumbs :items="breadcrumbs" />
 
-            <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12">
-                <!-- Gallery -->
+            <div class="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+                <!-- Gallery (sticky on desktop, capped height on mobile so title/price/CTA appear sooner) -->
                 <div class="lg:col-span-6">
-                    <div
-                        class="border-line bg-paper aspect-[4/5] overflow-hidden rounded-xl border"
-                    >
-                        <img
-                            v-if="product.images[activeImageIndex]"
-                            :src="product.images[activeImageIndex].large"
-                            :alt="product.images[activeImageIndex].alt"
-                            width="1200"
-                            height="1500"
-                            class="h-full w-full object-cover"
-                        />
+                    <div class="lg:sticky lg:top-24">
                         <div
-                            v-else
-                            class="flex h-full w-full items-center justify-center text-sm text-stone-400"
+                            class="border-line bg-paper group relative aspect-[4/5] max-h-[430px] w-full overflow-hidden rounded-2xl border sm:max-h-none"
                         >
-                            No image available
-                        </div>
-                    </div>
+                            <Transition
+                                mode="out-in"
+                                enter-active-class="transition-opacity duration-200 ease-out"
+                                enter-from-class="opacity-0"
+                                enter-to-class="opacity-100"
+                                leave-active-class="transition-opacity duration-150 ease-out"
+                                leave-from-class="opacity-100"
+                                leave-to-class="opacity-0"
+                            >
+                                <img
+                                    v-if="currentImage && !currentImageBroken"
+                                    :key="currentImage.id"
+                                    :src="currentImage.large"
+                                    :alt="currentImage.alt"
+                                    width="1200"
+                                    height="1500"
+                                    class="h-full w-full cursor-zoom-in object-cover"
+                                    @click="lightboxOpen = true"
+                                    @error="imageErrorMap[currentImage.id] = true"
+                                />
+                                <div
+                                    v-else
+                                    :key="'fallback'"
+                                    class="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center text-stone-400"
+                                >
+                                    <ImageOff class="h-10 w-10 opacity-60" aria-hidden="true" />
+                                    <span class="text-sm font-medium text-stone-500">
+                                        Image unavailable
+                                    </span>
+                                </div>
+                            </Transition>
 
-                    <div v-if="product.images.length > 1" class="mt-3 flex gap-3 overflow-x-auto">
-                        <button
-                            v-for="(img, idx) in product.images"
-                            :key="img.id"
-                            type="button"
-                            :class="[
-                                'h-20 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2',
-                                idx === activeImageIndex ? 'border-brand-green' : 'border-line',
-                            ]"
-                            @click="activeImageIndex = idx"
+                            <button
+                                v-if="currentImage && !currentImageBroken"
+                                type="button"
+                                aria-label="Zoom image"
+                                class="bg-paper/90 text-ink border-line absolute right-3 bottom-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-transform active:scale-95"
+                                @click="lightboxOpen = true"
+                            >
+                                <ZoomIn class="h-4 w-4" />
+                            </button>
+
+                            <template v-if="product.images.length > 1">
+                                <button
+                                    type="button"
+                                    aria-label="Previous image"
+                                    class="bg-paper/90 text-ink border-line absolute top-1/2 left-3 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-transform active:scale-95"
+                                    @click="prevImage"
+                                >
+                                    <ChevronLeft class="h-5 w-5" />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Next image"
+                                    class="bg-paper/90 text-ink border-line absolute top-1/2 right-3 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-transform active:scale-95"
+                                    @click="nextImage"
+                                >
+                                    <ChevronRight class="h-5 w-5" />
+                                </button>
+                            </template>
+                        </div>
+
+                        <div
+                            v-if="product.images.length > 1"
+                            class="no-scrollbar mt-3 flex gap-3 overflow-x-auto pb-1"
                         >
-                            <img
-                                :src="img.thumb"
-                                :alt="img.alt"
-                                class="h-full w-full object-cover"
-                            />
-                        </button>
+                            <button
+                                v-for="(img, idx) in product.images"
+                                :key="img.id"
+                                type="button"
+                                :aria-label="`View image ${idx + 1}`"
+                                :aria-pressed="idx === activeImageIndex"
+                                :class="[
+                                    'h-20 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-colors',
+                                    idx === activeImageIndex
+                                        ? 'border-brand-green'
+                                        : 'border-line hover:border-brand-gold',
+                                ]"
+                                @click="activeImageIndex = idx"
+                            >
+                                <img
+                                    :src="img.thumb"
+                                    :alt="img.alt"
+                                    loading="lazy"
+                                    class="h-full w-full object-cover"
+                                />
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -261,7 +420,7 @@ function toggleWishlist(): void {
                         </span>
                     </div>
 
-                    <div class="mt-5 flex items-baseline gap-3">
+                    <div class="mt-5 flex flex-wrap items-baseline gap-3">
                         <UiPriceTag
                             :price-pence="displayPricePence"
                             :compare-at-pence="displayCompareAtPence"
@@ -277,7 +436,10 @@ function toggleWishlist(): void {
                     </div>
 
                     <div class="mt-3">
-                        <UiBadge v-if="!isInStock" variant="red">Out of stock</UiBadge>
+                        <UiBadge v-if="isUnavailableCombination" variant="neutral">
+                            Option combination unavailable
+                        </UiBadge>
+                        <UiBadge v-else-if="!isInStock" variant="red">Out of stock</UiBadge>
                         <UiBadge
                             v-else-if="
                                 product.track_inventory &&
@@ -309,11 +471,16 @@ function toggleWishlist(): void {
                                     v-for="val in attr.values"
                                     :key="val.id"
                                     type="button"
+                                    :aria-pressed="selectedAttrValues[attr.attribute_id] === val.id"
                                     :class="[
-                                        'inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors',
+                                        'inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]',
                                         selectedAttrValues[attr.attribute_id] === val.id
                                             ? 'border-brand-green bg-brand-green text-white'
                                             : 'border-line bg-paper text-ink hover:bg-sand',
+                                        !isValueAvailable(attr.attribute_id, val.id) &&
+                                        selectedAttrValues[attr.attribute_id] !== val.id
+                                            ? 'line-through opacity-55'
+                                            : '',
                                     ]"
                                     @click="selectedAttrValues[attr.attribute_id] = val.id"
                                 >
@@ -329,33 +496,63 @@ function toggleWishlist(): void {
                         </div>
                     </div>
 
-                    <!-- Actions -->
-                    <div class="mt-7 flex flex-wrap items-center gap-3">
-                        <UiQuantityStepper
-                            v-model="quantity"
-                            :max="Math.max(1, availableStock)"
-                            :disabled="!isInStock"
-                        />
+                    <!-- Actions (mobile: stepper + wishlist row, full-width Add to basket below; sm+: single row) -->
+                    <div ref="mainCtaRef" class="mt-7 flex flex-wrap items-center gap-3">
+                        <div class="flex w-full items-center justify-between gap-3 sm:w-auto">
+                            <UiQuantityStepper
+                                v-model="quantity"
+                                :max="Math.max(1, availableStock)"
+                                :disabled="!isInStock"
+                            />
+                            <div class="sm:hidden">
+                                <UiButton
+                                    variant="secondary"
+                                    size="lg"
+                                    :aria-label="
+                                        isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'
+                                    "
+                                    @click="toggleWishlist"
+                                >
+                                    <Heart
+                                        class="h-5 w-5"
+                                        :class="isWishlisted ? 'fill-brand-red text-brand-red' : ''"
+                                    />
+                                    <span>{{ isWishlisted ? 'Saved' : 'Save' }}</span>
+                                </UiButton>
+                            </div>
+                        </div>
+
                         <UiButton
                             size="lg"
-                            class="flex-1"
-                            :disabled="!isInStock"
+                            class="w-full sm:w-auto sm:flex-1"
+                            :disabled="!isInStock || isUnavailableCombination"
                             :loading="addingToBasket"
                             @click="handleAddToBasket"
                         >
-                            {{ isInStock ? 'Add to basket' : 'Out of stock' }}
+                            {{
+                                isUnavailableCombination
+                                    ? 'Unavailable option'
+                                    : isInStock
+                                      ? 'Add to basket'
+                                      : 'Out of stock'
+                            }}
                         </UiButton>
-                        <UiButton
-                            variant="secondary"
-                            size="lg"
-                            :aria-label="isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'"
-                            @click="toggleWishlist"
-                        >
-                            <Heart
-                                class="h-5 w-5"
-                                :class="isWishlisted ? 'fill-brand-red text-brand-red' : ''"
-                            />
-                        </UiButton>
+
+                        <div class="hidden sm:block">
+                            <UiButton
+                                variant="secondary"
+                                size="lg"
+                                :aria-label="
+                                    isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'
+                                "
+                                @click="toggleWishlist"
+                            >
+                                <Heart
+                                    class="h-5 w-5"
+                                    :class="isWishlisted ? 'fill-brand-red text-brand-red' : ''"
+                                />
+                            </UiButton>
+                        </div>
                     </div>
 
                     <!-- UK trust notes -->
@@ -364,7 +561,7 @@ function toggleWishlist(): void {
                     >
                         <div class="flex items-center gap-2.5 text-xs">
                             <Truck class="text-brand-green h-4 w-4 shrink-0" />
-                            <span>Free UK delivery over £60</span>
+                            <span>Free UK delivery over {{ freeShippingThreshold }}</span>
                         </div>
                         <div class="flex items-center gap-2.5 text-xs">
                             <RotateCcw class="text-brand-green h-4 w-4 shrink-0" />
@@ -376,16 +573,23 @@ function toggleWishlist(): void {
                         </div>
                     </div>
 
-                    <!-- Details Tabs -->
+                    <!-- Details Tabs (scrollable single-line on mobile) -->
                     <div class="mt-8">
-                        <div class="border-line flex gap-6 border-b text-sm font-medium">
+                        <div
+                            role="tablist"
+                            aria-label="Product details"
+                            class="no-scrollbar border-line flex gap-4 overflow-x-auto border-b text-[13px] font-medium whitespace-nowrap sm:gap-6 sm:text-sm"
+                        >
                             <button
+                                id="tab-description"
                                 type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'description'"
                                 :class="[
-                                    'cursor-pointer border-b-2 pb-3 transition-colors',
+                                    'shrink-0 cursor-pointer border-b-2 pb-3 transition-colors',
                                     activeTab === 'description'
                                         ? 'border-brand-green text-brand-green'
-                                        : 'border-transparent text-stone-600',
+                                        : 'hover:text-ink border-transparent text-stone-600',
                                 ]"
                                 @click="activeTab = 'description'"
                             >
@@ -393,12 +597,15 @@ function toggleWishlist(): void {
                             </button>
                             <button
                                 v-if="product.specs.length > 0"
+                                id="tab-specs"
                                 type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'specs'"
                                 :class="[
-                                    'cursor-pointer border-b-2 pb-3 transition-colors',
+                                    'shrink-0 cursor-pointer border-b-2 pb-3 transition-colors',
                                     activeTab === 'specs'
                                         ? 'border-brand-green text-brand-green'
-                                        : 'border-transparent text-stone-600',
+                                        : 'hover:text-ink border-transparent text-stone-600',
                                 ]"
                                 @click="activeTab = 'specs'"
                             >
@@ -406,24 +613,30 @@ function toggleWishlist(): void {
                             </button>
                             <button
                                 v-if="product.size_guide"
+                                id="tab-size"
                                 type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'size'"
                                 :class="[
-                                    'cursor-pointer border-b-2 pb-3 transition-colors',
+                                    'shrink-0 cursor-pointer border-b-2 pb-3 transition-colors',
                                     activeTab === 'size'
                                         ? 'border-brand-green text-brand-green'
-                                        : 'border-transparent text-stone-600',
+                                        : 'hover:text-ink border-transparent text-stone-600',
                                 ]"
                                 @click="activeTab = 'size'"
                             >
                                 Size guide
                             </button>
                             <button
+                                id="tab-delivery"
                                 type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'delivery'"
                                 :class="[
-                                    'cursor-pointer border-b-2 pb-3 transition-colors',
+                                    'shrink-0 cursor-pointer border-b-2 pb-3 transition-colors',
                                     activeTab === 'delivery'
                                         ? 'border-brand-green text-brand-green'
-                                        : 'border-transparent text-stone-600',
+                                        : 'hover:text-ink border-transparent text-stone-600',
                                 ]"
                                 @click="activeTab = 'delivery'"
                             >
@@ -431,7 +644,11 @@ function toggleWishlist(): void {
                             </button>
                         </div>
 
-                        <div class="mt-4 text-sm leading-relaxed text-stone-600">
+                        <div
+                            role="tabpanel"
+                            :aria-labelledby="`tab-${activeTab}`"
+                            class="mt-4 text-sm leading-relaxed text-stone-600"
+                        >
                             <!-- eslint-disable-next-line vue/no-v-html -->
                             <div
                                 v-if="activeTab === 'description'"
@@ -442,10 +659,10 @@ function toggleWishlist(): void {
                                 <div
                                     v-for="spec in product.specs"
                                     :key="spec.name"
-                                    class="flex justify-between py-2.5"
+                                    class="flex justify-between gap-4 py-2.5"
                                 >
                                     <dt class="text-ink font-medium">{{ spec.name }}</dt>
-                                    <dd>{{ spec.value }}</dd>
+                                    <dd class="text-right">{{ spec.value }}</dd>
                                 </div>
                             </dl>
 
@@ -461,8 +678,9 @@ function toggleWishlist(): void {
                                     Royal Mail Tracked or DPD.
                                 </p>
                                 <p>
-                                    Free standard UK delivery on orders over £60. Unused items may
-                                    be returned within 30 days under UK consumer regulations.
+                                    Free standard UK delivery on orders over
+                                    {{ freeShippingThreshold }}. Unused items may be returned within
+                                    30 days under UK consumer regulations.
                                 </p>
                             </div>
                         </div>
@@ -527,8 +745,10 @@ function toggleWishlist(): void {
                                             v-for="star in 5"
                                             :key="star"
                                             type="button"
+                                            :aria-label="`${star} stars`"
+                                            :aria-pressed="reviewForm.rating === star"
                                             :class="[
-                                                'h-10 w-10 cursor-pointer rounded-lg border text-sm font-semibold',
+                                                'h-11 w-11 cursor-pointer rounded-lg border text-sm font-semibold transition-colors active:scale-95',
                                                 reviewForm.rating >= star
                                                     ? 'border-brand-gold bg-brand-gold-soft text-brand-gold'
                                                     : 'border-line text-stone-400',
@@ -579,5 +799,80 @@ function toggleWishlist(): void {
                 </div>
             </section>
         </div>
+
+        <!-- Sticky Mobile Add to Basket Bar -->
+        <Transition
+            enter-active-class="transition-transform duration-220 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            enter-from-class="translate-y-full"
+            enter-to-class="translate-y-0"
+            leave-active-class="transition-transform duration-160 ease-out"
+            leave-from-class="translate-y-0"
+            leave-to-class="translate-y-full"
+        >
+            <div
+                v-if="showStickyBar"
+                class="border-line bg-paper/98 fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(28,25,23,0.08)] backdrop-blur-sm lg:hidden"
+            >
+                <div class="mx-auto flex max-w-lg items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-ink truncate font-serif text-sm font-semibold">
+                            {{ product.name }}
+                        </p>
+                        <p class="text-brand-green text-sm font-bold">
+                            {{ formatPence(displayPricePence) }}
+                        </p>
+                    </div>
+                    <UiButton
+                        class="shrink-0"
+                        :disabled="!isInStock || isUnavailableCombination"
+                        :loading="addingToBasket"
+                        @click="handleAddToBasket"
+                    >
+                        {{
+                            isUnavailableCombination
+                                ? 'Unavailable'
+                                : isInStock
+                                  ? 'Add to basket'
+                                  : 'Out of stock'
+                        }}
+                    </UiButton>
+                </div>
+            </div>
+        </Transition>
+
+        <!-- Image Lightbox Modal -->
+        <UiModal
+            :open="lightboxOpen"
+            :title="product.name"
+            max-width="xl"
+            @close="lightboxOpen = false"
+        >
+            <div class="bg-sand relative overflow-hidden rounded-xl">
+                <img
+                    v-if="currentImage && !currentImageBroken"
+                    :src="currentImage.large"
+                    :alt="currentImage.alt"
+                    class="mx-auto max-h-[70vh] w-auto object-contain"
+                />
+                <template v-if="product.images.length > 1">
+                    <button
+                        type="button"
+                        aria-label="Previous image"
+                        class="bg-paper/90 text-ink border-line absolute top-1/2 left-3 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-sm"
+                        @click="prevImage"
+                    >
+                        <ChevronLeft class="h-5 w-5" />
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Next image"
+                        class="bg-paper/90 text-ink border-line absolute top-1/2 right-3 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border shadow-sm"
+                        @click="nextImage"
+                    >
+                        <ChevronRight class="h-5 w-5" />
+                    </button>
+                </template>
+            </div>
+        </UiModal>
     </StorefrontLayout>
 </template>

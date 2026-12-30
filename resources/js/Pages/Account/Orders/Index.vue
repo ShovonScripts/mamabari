@@ -3,20 +3,38 @@ import { Head, Link } from '@inertiajs/vue3';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiBadge from '@/Components/ui/UiBadge.vue';
 import UiEmptyState from '@/Components/ui/UiEmptyState.vue';
+import UiPagination, { type PaginationLink } from '@/Components/ui/UiPagination.vue';
 import { formatPence } from '@/Composables/useFormatPrice';
 
 interface OrderSummary {
     number: string;
     status: string;
     status_label: string;
+    status_color?: string;
     total_pence: number;
     items_count: number;
     placed_at: string | null;
 }
 
 defineProps<{
-    orders: { data: OrderSummary[] };
+    orders: {
+        data: OrderSummary[];
+        links?: PaginationLink[];
+    };
 }>();
+
+function badgeVariant(color?: string): 'green' | 'gold' | 'red' | 'neutral' {
+    switch (color) {
+        case 'danger':
+            return 'red';
+        case 'warning':
+            return 'gold';
+        case 'gray':
+            return 'neutral';
+        default:
+            return 'green';
+    }
+}
 </script>
 
 <template>
@@ -34,7 +52,7 @@ defineProps<{
                     v-for="order in orders.data"
                     :key="order.number"
                     :href="`/account/orders/${order.number}`"
-                    class="border-line bg-paper hover:border-brand-green flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 transition-colors"
+                    class="border-line bg-paper hover:border-brand-green card-hover-lift flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5"
                 >
                     <div>
                         <p class="text-ink font-semibold">{{ order.number }}</p>
@@ -43,12 +61,18 @@ defineProps<{
                         </p>
                     </div>
                     <div class="flex items-center gap-4">
-                        <UiBadge variant="green">{{ order.status_label }}</UiBadge>
+                        <UiBadge :variant="badgeVariant(order.status_color)">
+                            {{ order.status_label }}
+                        </UiBadge>
                         <span class="text-ink font-semibold">
                             {{ formatPence(order.total_pence) }}
                         </span>
                     </div>
                 </Link>
+
+                <div v-if="orders.links && orders.links.length > 3" class="pt-6">
+                    <UiPagination :links="orders.links" />
+                </div>
             </div>
 
             <UiEmptyState

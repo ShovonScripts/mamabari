@@ -20,9 +20,7 @@ function subscribe(): void {
 
 <template>
     <footer class="border-brand-gold/50 mt-auto border-t bg-[#F3E7D3]">
-        <!-- Bespoke Nakshi Kantha decorative strip -->
-        <div class="bg-alpona-hero border-brand-gold/40 h-5 w-full border-b" aria-hidden="true" />
-        <!-- Bespoke Nakshi Kantha decorative strip -->
+        <!-- Single bespoke Nakshi Kantha decorative strip -->
         <div class="bg-alpona-hero border-brand-gold/40 h-5 w-full border-b" aria-hidden="true" />
         <!-- Subtle nakshi-kantha inspired geometric divider -->
         <div
@@ -58,7 +56,7 @@ function subscribe(): void {
                         Curated Bangladeshi heritage, contemporary craft, and literature, stocked in
                         the UK for prompt nationwide delivery.
                     </p>
-                    <form class="mt-4 flex gap-2" @submit.prevent="subscribe">
+                    <form class="mt-4 space-y-2" @submit.prevent="subscribe">
                         <input
                             v-model="newsletterForm.website"
                             type="text"
@@ -68,16 +66,19 @@ function subscribe(): void {
                             autocomplete="off"
                             aria-hidden="true"
                         />
-                        <UiInput
-                            v-model="newsletterForm.email"
-                            type="email"
-                            placeholder="Your email for updates"
-                            aria-label="Newsletter email address"
-                            required
-                        />
-                        <UiButton type="submit" size="sm" :loading="newsletterForm.processing">
-                            Join
-                        </UiButton>
+                        <div class="flex gap-2">
+                            <UiInput
+                                v-model="newsletterForm.email"
+                                type="email"
+                                placeholder="Your email for updates"
+                                aria-label="Newsletter email address"
+                                :error="newsletterForm.errors.email"
+                                required
+                            />
+                            <UiButton type="submit" size="sm" :loading="newsletterForm.processing">
+                                Join
+                            </UiButton>
+                        </div>
                     </form>
                 </div>
 
@@ -86,34 +87,42 @@ function subscribe(): void {
                     <ul class="mt-4 space-y-2.5 text-sm">
                         <li>
                             <Link
-                                href="/shop?category=clothing"
-                                class="hover:text-brand-green text-stone-600"
+                                href="/category/clothing"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Clothing &amp; Sarees
                             </Link>
                         </li>
                         <li>
                             <Link
-                                href="/shop?category=books"
-                                class="hover:text-brand-green text-stone-600"
+                                href="/category/books"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Books
                             </Link>
                         </li>
                         <li>
                             <Link
-                                href="/shop?category=handicrafts"
-                                class="hover:text-brand-green text-stone-600"
+                                href="/category/handicrafts"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Handicrafts
                             </Link>
                         </li>
                         <li>
                             <Link
-                                href="/shop?category=pantry"
-                                class="hover:text-brand-green text-stone-600"
+                                href="/category/pantry"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Pantry &amp; Tea
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href="/combos"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
+                            >
+                                Combo Deals &amp; Gift Sets
                             </Link>
                         </li>
                     </ul>
@@ -126,8 +135,16 @@ function subscribe(): void {
                     <ul class="mt-4 space-y-2.5 text-sm">
                         <li>
                             <Link
+                                href="/about"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
+                            >
+                                About Mamabari
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
                                 href="/delivery-information"
-                                class="hover:text-brand-green text-stone-600"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 UK Delivery Information
                             </Link>
@@ -135,18 +152,32 @@ function subscribe(): void {
                         <li>
                             <Link
                                 href="/returns-policy"
-                                class="hover:text-brand-green text-stone-600"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Returns &amp; Refunds
                             </Link>
                         </li>
                         <li>
-                            <Link href="/track-order" class="hover:text-brand-green text-stone-600">
+                            <Link
+                                href="/faq"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
+                            >
+                                FAQ
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href="/track-order"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
+                            >
                                 Track Your Order
                             </Link>
                         </li>
                         <li>
-                            <Link href="/contact" class="hover:text-brand-green text-stone-600">
+                            <Link
+                                href="/contact"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
+                            >
                                 Contact Us
                             </Link>
                         </li>
@@ -159,7 +190,7 @@ function subscribe(): void {
                         <li>
                             <Link
                                 href="/privacy-policy"
-                                class="hover:text-brand-green text-stone-600"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Privacy Policy
                             </Link>
@@ -167,7 +198,7 @@ function subscribe(): void {
                         <li>
                             <Link
                                 href="/terms-and-conditions"
-                                class="hover:text-brand-green text-stone-600"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Terms &amp; Conditions
                             </Link>
@@ -175,7 +206,7 @@ function subscribe(): void {
                         <li>
                             <Link
                                 href="/cookie-policy"
-                                class="hover:text-brand-green text-stone-600"
+                                class="hover:text-brand-green text-stone-600 transition-colors"
                             >
                                 Cookie Policy
                             </Link>

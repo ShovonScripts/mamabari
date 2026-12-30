@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { CheckCircle2, Clock } from 'lucide-vue-next';
+import { Head, usePage } from '@inertiajs/vue3';
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
 import { formatPence } from '@/Composables/useFormatPrice';
@@ -24,19 +24,37 @@ const props = defineProps<{
     };
 }>();
 
+const page = usePage<{ auth: { user: { id: number } | null } }>();
 const paymentStatus = ref(props.order.payment_status);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let attempts = 0;
+const MAX_ATTEMPTS = 20;
 
 onMounted(() => {
-    if (paymentStatus.value !== 'succeeded') {
+    if (!['succeeded', 'failed', 'cancelled'].includes(paymentStatus.value)) {
         pollTimer = setInterval(async () => {
-            const res = await fetch(`/checkout/status/${encodeURIComponent(props.order.number)}`);
-            if (res.ok) {
-                const data = (await res.json()) as { payment_status: string };
-                paymentStatus.value = data.payment_status;
-                if (data.payment_status === 'succeeded' && pollTimer) {
-                    clearInterval(pollTimer);
+            attempts++;
+            if (attempts > MAX_ATTEMPTS) {
+                if (pollTimer) clearInterval(pollTimer);
+                return;
+            }
+            try {
+                const res = await fetch(
+                    `/checkout/status/${encodeURIComponent(props.order.number)}`,
+                    { headers: { Accept: 'application/json' } },
+                );
+                if (res.ok) {
+                    const data = (await res.json()) as { payment_status: string };
+                    paymentStatus.value = data.payment_status;
+                    if (
+                        ['succeeded', 'failed', 'cancelled'].includes(data.payment_status) &&
+                        pollTimer
+                    ) {
+                        clearInterval(pollTimer);
+                    }
                 }
+            } catch {
+                // Retry on next poll tick until MAX_ATTEMPTS
             }
         }, 3000);
     }
@@ -57,19 +75,29 @@ onUnmounted(() => {
                     v-if="paymentStatus === 'succeeded'"
                     class="text-brand-green mx-auto h-12 w-12"
                 />
+                <AlertCircle
+                    v-else-if="paymentStatus === 'failed' || paymentStatus === 'cancelled'"
+                    class="text-brand-red mx-auto h-12 w-12"
+                />
                 <Clock v-else class="text-brand-gold mx-auto h-12 w-12" />
 
                 <h1 class="text-ink mt-4 font-serif text-3xl font-semibold">
                     {{
                         paymentStatus === 'succeeded'
                             ? 'Thank you for your order'
-                            : 'Order received – confirming payment'
+                            : paymentStatus === 'failed' || paymentStatus === 'cancelled'
+                              ? 'Payment could not be completed'
+                              : 'Order received – confirming payment'
                     }}
                 </h1>
 
                 <p class="mt-2 text-sm text-stone-600">
                     Order number: <strong class="text-ink">{{ order.number }}</strong> ·
-                    Confirmation email will be sent to {{ order.email }}.
+                    {{
+                        paymentStatus === 'failed' || paymentStatus === 'cancelled'
+                            ? 'No charge was taken. Please try again or contact support if needed.'
+                            : `Confirmation email will be sent to ${order.email}.`
+                    }}
                 </p>
 
                 <div class="border-line bg-sand mt-6 rounded-xl border p-5 text-left text-sm">
@@ -90,12 +118,15 @@ onUnmounted(() => {
                 </div>
 
                 <div class="mt-8 flex flex-wrap justify-center gap-3">
-                    <Link href="/shop">
-                        <UiButton>Continue shopping</UiButton>
-                    </Link>
-                    <Link href="/track-order">
-                        <UiButton variant="secondary">Track order</UiButton>
-                    </Link>
+                    <UiButton href="/shop">Continue shopping</UiButton>
+                    <UiButton href="/track-order" variant="secondary">Track order</UiButton>
+                    <a
+                        v-if="order.has_invoice && page.props.auth.user"
+                        :href="`/account/orders/${order.number}/invoice`"
+                        class="border-line bg-paper text-ink hover:bg-sand inline-flex min-h-[44px] items-center justify-center rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors"
+                    >
+                        Download VAT Invoice
+                    </a>
                 </div>
             </div>
         </div>

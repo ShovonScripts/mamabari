@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Gift, ShoppingBag, Sparkles } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
+import UiButton from '@/Components/ui/UiButton.vue';
 import UiEmptyState from '@/Components/ui/UiEmptyState.vue';
 import { formatPence } from '@/Composables/useFormatPrice';
 
@@ -32,8 +34,21 @@ defineProps<{
     combos: Combo[];
 }>();
 
+const addingSlug = ref<string | null>(null);
+
 function addCombo(slug: string): void {
-    router.post(`/combos/${slug}/add`, {}, { preserveScroll: true });
+    if (addingSlug.value !== null) return;
+    addingSlug.value = slug;
+    router.post(
+        `/combos/${slug}/add`,
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                addingSlug.value = null;
+            },
+        },
+    );
 }
 </script>
 
@@ -41,14 +56,9 @@ function addCombo(slug: string): void {
     <StorefrontLayout>
         <Head title="Combo Deals &amp; Gift Bundles" />
 
-        <!-- Heritage Banner Header -->
+        <!-- Heritage Banner Header (uses optimized WebP background) -->
         <section
-            class="relative overflow-hidden border-b border-[#E8C56E]/30 bg-[#26145C] py-12 text-[#FFFDF8] sm:py-16"
-            style="
-                background-image: url('/images/hero-nakshi-bg.jpg');
-                background-size: cover;
-                background-position: center;
-            "
+            class="bg-alpona-hero relative overflow-hidden border-b border-[#E8C56E]/30 py-12 text-[#FFFDF8] sm:py-16"
         >
             <div
                 class="absolute inset-0 bg-gradient-to-r from-[#1A0D40]/92 via-[#26145C]/80 to-[#0B5D3B]/65"
@@ -83,14 +93,16 @@ function addCombo(slug: string): void {
                 <article
                     v-for="combo in combos"
                     :key="combo.id"
-                    class="border-line bg-paper flex flex-col overflow-hidden rounded-2xl border shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+                    class="border-line bg-paper card-hover-lift flex flex-col overflow-hidden rounded-2xl border shadow-sm"
                 >
                     <div class="relative aspect-[16/9] overflow-hidden bg-[#F6EFE2]">
                         <img
                             v-if="combo.image_url"
                             :src="combo.image_url"
                             :alt="combo.title"
-                            class="h-full w-full object-cover transition duration-500 hover:scale-[1.03]"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                         />
                         <div
                             v-else
@@ -104,7 +116,9 @@ function addCombo(slug: string): void {
                                 v-if="combo.savings_percent > 0"
                                 class="rounded-full bg-[#B92B27] px-3 py-1 text-xs font-bold text-white shadow"
                             >
-                                Save {{ formatPence(combo.savings_pence) }} (-{{ combo.savings_percent }}%)
+                                Save {{ formatPence(combo.savings_pence) }} (-{{
+                                    combo.savings_percent
+                                }}%)
                             </span>
                             <span
                                 v-if="combo.is_featured"
@@ -126,7 +140,9 @@ function addCombo(slug: string): void {
 
                         <!-- Included Items -->
                         <div class="border-line mt-5 rounded-xl border bg-[#FBF8F1] p-4">
-                            <p class="text-xs font-semibold tracking-wider text-stone-500 uppercase">
+                            <p
+                                class="text-xs font-semibold tracking-wider text-stone-500 uppercase"
+                            >
                                 What's Included ({{ combo.items.length }} items)
                             </p>
                             <ul class="mt-3 space-y-2.5">
@@ -178,14 +194,14 @@ function addCombo(slug: string): void {
                                 <p class="text-xs text-stone-500">Inc. UK VAT where applicable</p>
                             </div>
 
-                            <button
-                                type="button"
-                                class="bg-brand-green hover:bg-brand-green-dark inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99]"
+                            <UiButton
+                                :loading="addingSlug === combo.slug"
+                                :disabled="addingSlug !== null && addingSlug !== combo.slug"
                                 @click="addCombo(combo.slug)"
                             >
                                 <ShoppingBag class="h-4 w-4" />
                                 Add Combo to Basket
-                            </button>
+                            </UiButton>
                         </div>
                     </div>
                 </article>

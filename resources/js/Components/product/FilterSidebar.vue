@@ -119,6 +119,8 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                     <UiInput
                         :model-value="minPrice"
                         type="number"
+                        min="0"
+                        step="1"
                         placeholder="Min"
                         aria-label="Minimum price in pounds"
                         @update:model-value="emit('update:minPrice', $event)"
@@ -127,6 +129,8 @@ function isAttrSelected(attrSlug: string, valueSlug: string): boolean {
                     <UiInput
                         :model-value="maxPrice"
                         type="number"
+                        min="0"
+                        step="1"
                         placeholder="Max"
                         aria-label="Maximum price in pounds"
                         @update:model-value="emit('update:maxPrice', $event)"

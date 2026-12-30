@@ -44,6 +44,11 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Playfair Display Variable', 'Playfair Display', 'Noto Serif Bengali', ui-serif, Georgia,
         Cambria, 'Times New Roman', Times, serif;
+
+    /* Motion easing tokens */
+    --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-in-out-smooth: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -88,7 +93,10 @@
 /* Bespoke Nakshi Kantha embroidered hero backdrop (deep royal indigo #26145C) */
 .bg-alpona-hero {
     background-color: #26145C;
-    background-image: url('/images/hero-nakshi-bg.jpg');
+    background-image: image-set(
+        url('/images/hero-nakshi-bg.webp') type('image/webp'),
+        url('/images/hero-nakshi-bg.jpg') type('image/jpeg')
+    );
     background-repeat: repeat;
     background-size: 960px auto;
 }
@@ -96,9 +104,53 @@
 /* Bespoke Kalka / Paisley cultural feature band (deep royal indigo #26145C) */
 .bg-kalka-band {
     background-color: #26145C;
-    background-image: url('/images/kalka-pattern-bg.jpg');
+    background-image: image-set(
+        url('/images/kalka-pattern-bg.webp') type('image/webp'),
+        url('/images/kalka-pattern-bg.jpg') type('image/jpeg')
+    );
     background-repeat: repeat;
     background-size: 420px auto;
+}
+
+/* Lightweight CSS-only announcement bar (avoids downloading large raster pattern on every page) */
+.bg-announcement-bar {
+    background-color: #1E104A;
+    background-image:
+        linear-gradient(90deg, rgba(201, 147, 43, 0.18) 0%, transparent 18%, transparent 82%, rgba(201, 147, 43, 0.18) 100%),
+        repeating-linear-gradient(
+            135deg,
+            rgba(232, 197, 110, 0.05) 0px,
+            rgba(232, 197, 110, 0.05) 8px,
+            transparent 8px,
+            transparent 16px
+        );
+}
+
+/* Only apply hover lift on fine-pointer hover-capable devices */
+.card-hover-lift {
+    transition:
+        transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+        box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1),
+        border-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card-hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            0 12px 24px -8px rgba(28, 25, 23, 0.14),
+            0 4px 8px -2px rgba(28, 25, 23, 0.06);
+    }
+}
+
+/* Hide scrollbars cleanly for horizontal pill scrollers */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
 }
 
 /* Tactile handmade paper-piece card (torn/deckle stationery note) */

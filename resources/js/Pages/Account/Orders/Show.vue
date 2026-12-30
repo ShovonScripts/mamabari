@@ -34,6 +34,13 @@ const props = defineProps<{
         }[];
         timeline: { status: string; note: string | null; created_at: string | null }[];
         has_invoice: boolean;
+        can_request_return?: boolean;
+        active_return?: {
+            id: number;
+            status: string;
+            status_label: string;
+            reason: string;
+        } | null;
     };
 }>();
 
@@ -75,8 +82,12 @@ function submitReturn(): void {
                 </div>
                 <div class="flex items-center gap-3">
                     <UiBadge variant="green">{{ order.status_label }}</UiBadge>
-                    <a v-if="order.has_invoice" :href="`/account/orders/${order.number}/invoice`">
-                        <UiButton variant="secondary" size="sm">Download Invoice PDF</UiButton>
+                    <a
+                        v-if="order.has_invoice"
+                        :href="`/account/orders/${order.number}/invoice`"
+                        class="border-line bg-paper text-ink hover:bg-sand inline-flex min-h-[38px] items-center justify-center rounded-lg border px-3.5 py-1.5 text-sm font-medium transition-colors"
+                    >
+                        Download Invoice PDF
                     </a>
                 </div>
             </div>
@@ -131,40 +142,62 @@ function submitReturn(): void {
                         </ul>
                     </div>
 
-                    <div class="border-line bg-paper rounded-xl border p-6">
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-ink font-serif text-lg font-semibold">
-                                Need to return an item?
-                            </h2>
-                            <UiButton
-                                variant="secondary"
-                                size="sm"
-                                @click="showReturnForm = !showReturnForm"
-                            >
-                                {{ showReturnForm ? 'Cancel' : 'Request return' }}
-                            </UiButton>
-                        </div>
-                        <form
-                            v-if="showReturnForm"
-                            class="mt-4 space-y-3"
-                            @submit.prevent="submitReturn"
+                    <div
+                        v-if="order.active_return || order.can_request_return"
+                        class="border-line bg-paper rounded-xl border p-6"
+                    >
+                        <div
+                            v-if="order.active_return"
+                            class="flex flex-wrap items-center justify-between gap-3"
                         >
-                            <UiInput
-                                v-model="returnForm.reason"
-                                label="Reason for return"
-                                placeholder="e.g. Size did not fit, changed mind"
-                                required
-                                :error="returnForm.errors.reason"
-                            />
-                            <UiTextarea
-                                v-model="returnForm.customer_comment"
-                                label="Additional details (optional)"
-                                :rows="2"
-                            />
-                            <UiButton type="submit" :loading="returnForm.processing">
-                                Submit return request
-                            </UiButton>
-                        </form>
+                            <div>
+                                <h2 class="text-ink font-serif text-lg font-semibold">
+                                    Return request in progress
+                                </h2>
+                                <p class="mt-1 text-sm text-stone-600">
+                                    Reason: {{ order.active_return.reason }}
+                                </p>
+                            </div>
+                            <UiBadge variant="gold">
+                                {{ order.active_return.status_label }}
+                            </UiBadge>
+                        </div>
+
+                        <template v-else>
+                            <div class="flex items-center justify-between gap-3">
+                                <h2 class="text-ink font-serif text-lg font-semibold">
+                                    Need to return an item?
+                                </h2>
+                                <UiButton
+                                    variant="secondary"
+                                    size="sm"
+                                    @click="showReturnForm = !showReturnForm"
+                                >
+                                    {{ showReturnForm ? 'Cancel' : 'Request return' }}
+                                </UiButton>
+                            </div>
+                            <form
+                                v-if="showReturnForm"
+                                class="mt-4 space-y-3"
+                                @submit.prevent="submitReturn"
+                            >
+                                <UiInput
+                                    v-model="returnForm.reason"
+                                    label="Reason for return"
+                                    placeholder="e.g. Size did not fit, changed mind"
+                                    required
+                                    :error="returnForm.errors.reason"
+                                />
+                                <UiTextarea
+                                    v-model="returnForm.customer_comment"
+                                    label="Additional details (optional)"
+                                    :rows="2"
+                                />
+                                <UiButton type="submit" :loading="returnForm.processing">
+                                    Submit return request
+                                </UiButton>
+                            </form>
+                        </template>
                     </div>
                 </div>
 

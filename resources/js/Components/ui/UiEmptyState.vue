@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import UiButton from './UiButton.vue';
 
 defineProps<{
@@ -19,9 +18,9 @@ defineProps<{
         </div>
         <h3 class="text-ink font-serif text-xl font-semibold">{{ title }}</h3>
         <p v-if="description" class="mt-2 max-w-md text-sm text-stone-600">{{ description }}</p>
-        <Link v-if="ctaLabel && ctaHref" :href="ctaHref" class="mt-6">
-            <UiButton>{{ ctaLabel }}</UiButton>
-        </Link>
+        <UiButton v-if="ctaLabel && ctaHref" :href="ctaHref" class="mt-6">
+            {{ ctaLabel }}
+        </UiButton>
         <div v-else-if="$slots.action" class="mt-6">
             <slot name="action" />
         </div>

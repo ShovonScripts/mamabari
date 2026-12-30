@@ -158,7 +158,9 @@ onUnmounted(() => {
                         </p>
 
                         <a
-                            v-if="banner.cta_label && banner.cta_url && isExternalUrl(banner.cta_url)"
+                            v-if="
+                                banner.cta_label && banner.cta_url && isExternalUrl(banner.cta_url)
+                            "
                             :href="banner.cta_url"
                             target="_blank"
                             rel="noopener noreferrer"

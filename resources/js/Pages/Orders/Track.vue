@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { ExternalLink, Truck } from 'lucide-vue-next';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiInput from '@/Components/ui/UiInput.vue';
 import UiButton from '@/Components/ui/UiButton.vue';
@@ -57,6 +58,7 @@ function submit(): void {
                         v-model="form.email"
                         label="Email address"
                         type="email"
+                        autocomplete="email"
                         required
                         :error="form.errors.email"
                     />
@@ -70,8 +72,8 @@ function submit(): void {
                     again.
                 </p>
 
-                <div v-if="order" class="border-line mt-8 border-t pt-6">
-                    <div class="flex items-center justify-between">
+                <div v-if="order" class="border-line mt-8 space-y-6 border-t pt-6">
+                    <div class="flex items-center justify-between gap-3">
                         <div>
                             <h2 class="text-ink font-serif text-xl font-semibold">
                                 {{ order.number }}
@@ -83,7 +85,44 @@ function submit(): void {
                         <UiBadge variant="green">{{ order.status_label }}</UiBadge>
                     </div>
 
-                    <ol class="mt-5 space-y-3 text-xs">
+                    <div
+                        v-if="order.shipments.length > 0"
+                        class="border-line bg-sand rounded-xl border p-4"
+                    >
+                        <p class="text-ink flex items-center gap-2 text-xs font-semibold uppercase">
+                            <Truck class="text-brand-green h-4 w-4" />
+                            Shipment Tracking
+                        </p>
+                        <ul class="mt-2.5 space-y-2 text-sm">
+                            <li
+                                v-for="shipment in order.shipments"
+                                :key="shipment.id"
+                                class="flex flex-wrap items-center justify-between gap-2"
+                            >
+                                <div>
+                                    <span class="text-ink font-medium">{{ shipment.carrier }}</span>
+                                    <span
+                                        v-if="shipment.tracking_number"
+                                        class="ml-2 text-xs text-stone-600"
+                                    >
+                                        {{ shipment.tracking_number }}
+                                    </span>
+                                </div>
+                                <a
+                                    v-if="shipment.tracking_url"
+                                    :href="shipment.tracking_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="text-brand-green inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                                >
+                                    Track parcel
+                                    <ExternalLink class="h-3.5 w-3.5" />
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <ol class="space-y-3 text-xs">
                         <li v-for="(entry, idx) in order.timeline" :key="idx">
                             <p class="text-ink font-semibold capitalize">
                                 {{ entry.status.replace('_', ' ') }}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import UiInput from '@/Components/ui/UiInput.vue';
@@ -42,14 +42,20 @@ const props = defineProps<{
 const page = usePage<{
     auth: { user: { id: number; name: string; email: string } | null };
     basket: BasketSummary;
+    store?: { legal_name?: string; address?: string };
 }>();
 
 const toast = useToast();
 const basket = computed(() => page.props.basket);
+const storeLegalName = computed(() => page.props.store?.legal_name || 'Mamabari Ltd');
+const storeAddress = computed(
+    () => page.props.store?.address || '14 Brick Lane, London, E1 6RF, United Kingdom',
+);
 
 const defaultAddr =
     props.addresses.find((a) => a.is_default_shipping) ?? props.addresses[0] ?? null;
 
+const selectedAddressId = ref<number | null>(defaultAddr?.id ?? null);
 const email = ref(page.props.auth.user?.email ?? '');
 const fullName = ref(defaultAddr?.full_name ?? page.props.auth.user?.name ?? '');
 const line1 = ref(defaultAddr?.line_1 ?? '');
@@ -64,6 +70,7 @@ const acceptTerms = ref(false);
 
 const quotes = ref<ShippingQuote[]>(props.shippingQuotes);
 const selectedMethodId = ref<number | null>(props.shippingQuotes[0]?.id ?? null);
+const loadingQuotes = ref(false);
 const submitting = ref(false);
 const errors = ref<Record<string, string>>({});
 
@@ -77,6 +84,7 @@ const grandTotalPence = computed(
 );
 
 function selectSavedAddress(addr: SavedAddress): void {
+    selectedAddressId.value = addr.id;
     fullName.value = addr.full_name;
     line1.value = addr.line_1;
     line2.value = addr.line_2 ?? '';
@@ -87,15 +95,27 @@ function selectSavedAddress(addr: SavedAddress): void {
 }
 
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
+let quoteAbortController: AbortController | null = null;
+
 watch(postcode, (val) => {
     if (quoteTimer) clearTimeout(quoteTimer);
+    if (quoteAbortController) {
+        quoteAbortController.abort();
+        quoteAbortController = null;
+    }
     if (val.trim().length < 3) return;
 
+    loadingQuotes.value = true;
     quoteTimer = setTimeout(async () => {
+        const controller = new AbortController();
+        quoteAbortController = controller;
         try {
             const res = await fetch(
                 `/api/v1/shipping/quote?postcode=${encodeURIComponent(val.trim())}`,
-                { headers: { Accept: 'application/json' } },
+                {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                },
             );
             if (res.ok) {
                 const payload = (await res.json()) as { data: ShippingQuote[] };
@@ -105,12 +125,24 @@ watch(postcode, (val) => {
                     !quotes.value.some((q) => q.id === selectedMethodId.value)
                 ) {
                     selectedMethodId.value = quotes.value[0].id;
+                } else if (quotes.value.length === 0) {
+                    selectedMethodId.value = null;
                 }
             }
         } catch {
-            // Keep existing quotes if transient network error occurs
+            // Keep existing quotes if transient network error or abort occurs
+        } finally {
+            if (quoteAbortController === controller) {
+                loadingQuotes.value = false;
+                quoteAbortController = null;
+            }
         }
     }, 350);
+});
+
+onUnmounted(() => {
+    if (quoteTimer) clearTimeout(quoteTimer);
+    if (quoteAbortController) quoteAbortController.abort();
 });
 
 async function submitCheckout(): Promise<void> {
@@ -151,11 +183,16 @@ async function submitCheckout(): Promise<void> {
             }),
         });
 
-        const payload = (await response.json()) as {
+        let payload: {
             order_number?: string;
             message?: string;
             errors?: Record<string, string[]>;
-        };
+        } = {};
+        try {
+            payload = (await response.json()) as typeof payload;
+        } catch {
+            payload = { message: 'Unexpected server response. Please try again.' };
+        }
 
         if (!response.ok) {
             if (payload.errors) {
@@ -170,6 +207,8 @@ async function submitCheckout(): Promise<void> {
         if (payload.order_number) {
             window.location.href = `/checkout/complete?order=${encodeURIComponent(payload.order_number)}`;
         }
+    } catch {
+        toast.error('Could not reach the server. Please check your connection and try again.');
     } finally {
         submitting.value = false;
     }
@@ -200,7 +239,12 @@ async function submitCheckout(): Promise<void> {
                                 v-for="addr in addresses"
                                 :key="addr.id"
                                 type="button"
-                                class="border-line bg-sand text-ink hover:border-brand-green cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium"
+                                :class="[
+                                    'cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors',
+                                    selectedAddressId === addr.id
+                                        ? 'border-brand-green bg-brand-green-soft text-brand-green font-semibold'
+                                        : 'border-line bg-sand text-ink hover:border-brand-green',
+                                ]"
                                 @click="selectSavedAddress(addr)"
                             >
                                 {{ addr.full_name }} – {{ addr.postcode }}
@@ -273,10 +317,22 @@ async function submitCheckout(): Promise<void> {
 
                     <!-- 2. Delivery Method -->
                     <section class="border-line bg-paper rounded-xl border p-6">
-                        <h2 class="text-ink font-serif text-xl font-semibold">
-                            2. Delivery method
-                        </h2>
-                        <div class="mt-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-ink font-serif text-xl font-semibold">
+                                2. Delivery method
+                            </h2>
+                            <span v-if="loadingQuotes" class="text-xs font-medium text-stone-500">
+                                Updating rates...
+                            </span>
+                        </div>
+
+                        <div
+                            v-if="quotes.length > 0"
+                            :class="[
+                                'mt-4 space-y-3 transition-opacity',
+                                loadingQuotes ? 'opacity-60' : '',
+                            ]"
+                        >
                             <label
                                 v-for="quote in quotes"
                                 :key="quote.id"
@@ -316,6 +372,18 @@ async function submitCheckout(): Promise<void> {
                             </label>
                         </div>
 
+                        <p
+                            v-else
+                            class="border-brand-gold/40 bg-brand-gold-soft mt-4 rounded-lg border p-3 text-sm text-stone-700"
+                        >
+                            No delivery methods are currently available for this postcode. Please
+                            check your postcode and try again.
+                        </p>
+
+                        <p v-if="errors['shipping_method_id']" class="text-brand-red mt-2 text-xs">
+                            {{ errors['shipping_method_id'] }}
+                        </p>
+
                         <div class="mt-5">
                             <UiTextarea
                                 v-model="customerNote"
@@ -332,7 +400,7 @@ async function submitCheckout(): Promise<void> {
                             3. Confirm &amp; pay
                         </h2>
                         <p class="mt-2 text-xs leading-relaxed text-stone-600">
-                            Sold by Mamabari Ltd, 14 Brick Lane, London, E1 6RF. Under UK Consumer
+                            Sold by {{ storeLegalName }}, {{ storeAddress }}. Under UK Consumer
                             Contracts Regulations, you have 14 days from delivery to cancel and a
                             further 14 days to return eligible items.
                         </p>
@@ -363,7 +431,13 @@ async function submitCheckout(): Promise<void> {
                         </div>
 
                         <div class="mt-6">
-                            <UiButton type="submit" size="lg" full-width :loading="submitting">
+                            <UiButton
+                                type="submit"
+                                size="lg"
+                                full-width
+                                :disabled="!selectedMethodId"
+                                :loading="submitting"
+                            >
                                 Place order and pay {{ formatPence(grandTotalPence) }}
                             </UiButton>
                         </div>

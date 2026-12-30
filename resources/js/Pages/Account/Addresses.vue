@@ -28,9 +28,10 @@ defineProps<{
 }>();
 
 const showForm = ref(false);
+const editingId = ref<number | null>(null);
 
 const form = useForm({
-    type: 'shipping',
+    type: 'shipping' as 'shipping' | 'billing',
     full_name: '',
     line_1: '',
     line_2: '',
@@ -42,17 +43,56 @@ const form = useForm({
     is_default_billing: false,
 });
 
+function openCreateForm(): void {
+    editingId.value = null;
+    form.reset();
+    form.clearErrors();
+    showForm.value = true;
+}
+
+function openEditForm(addr: AddressItem): void {
+    editingId.value = addr.id;
+    form.clearErrors();
+    form.type = addr.type;
+    form.full_name = addr.full_name;
+    form.line_1 = addr.line_1;
+    form.line_2 = addr.line_2 ?? '';
+    form.city = addr.city;
+    form.county = addr.county ?? '';
+    form.postcode = addr.postcode;
+    form.phone = addr.phone ?? '';
+    form.is_default_shipping = addr.is_default_shipping;
+    form.is_default_billing = addr.is_default_billing;
+    showForm.value = true;
+}
+
+function cancelForm(): void {
+    showForm.value = false;
+    editingId.value = null;
+    form.reset();
+    form.clearErrors();
+}
+
 function submit(): void {
+    if (editingId.value !== null) {
+        form.patch(`/account/addresses/${editingId.value}`, {
+            preserveScroll: true,
+            onSuccess: () => cancelForm(),
+        });
+        return;
+    }
+
     form.post('/account/addresses', {
-        onSuccess: () => {
-            form.reset();
-            showForm.value = false;
-        },
+        preserveScroll: true,
+        onSuccess: () => cancelForm(),
     });
 }
 
-function removeAddress(id: number): void {
-    router.delete(`/account/addresses/${id}`);
+function removeAddress(addr: AddressItem): void {
+    if (!window.confirm(`Remove address for ${addr.full_name} (${addr.postcode})?`)) {
+        return;
+    }
+    router.delete(`/account/addresses/${addr.id}`, { preserveScroll: true });
 }
 </script>
 
@@ -71,17 +111,22 @@ function removeAddress(id: number): void {
                     </Link>
                     <h1 class="text-ink mt-2 font-serif text-3xl font-semibold">Saved Addresses</h1>
                 </div>
-                <UiButton @click="showForm = !showForm">
+                <UiButton @click="showForm ? cancelForm() : openCreateForm()">
                     {{ showForm ? 'Cancel' : 'Add UK address' }}
                 </UiButton>
             </div>
 
-            <!-- Add Address Form -->
+            <!-- Add / Edit Address Form -->
             <form
                 v-if="showForm"
                 class="border-line bg-paper mt-6 grid grid-cols-1 gap-4 rounded-xl border p-6 sm:grid-cols-2"
                 @submit.prevent="submit"
             >
+                <div class="sm:col-span-2">
+                    <h2 class="text-ink font-serif text-lg font-semibold">
+                        {{ editingId !== null ? 'Edit UK address' : 'Add new UK address' }}
+                    </h2>
+                </div>
                 <UiSelect
                     v-model="form.type"
                     label="Address type"
@@ -144,8 +189,13 @@ function removeAddress(id: number): void {
                     />
                     <UiCheckbox v-model="form.is_default_billing" label="Default billing address" />
                 </div>
-                <div class="sm:col-span-2">
-                    <UiButton type="submit" :loading="form.processing">Save address</UiButton>
+                <div class="flex gap-3 sm:col-span-2">
+                    <UiButton type="submit" :loading="form.processing">
+                        {{ editingId !== null ? 'Update address' : 'Save address' }}
+                    </UiButton>
+                    <UiButton type="button" variant="secondary" @click="cancelForm">
+                        Cancel
+                    </UiButton>
                 </div>
             </form>
 
@@ -175,8 +225,11 @@ function removeAddress(id: number): void {
                             {{ addr.postcode }} · United Kingdom
                         </p>
                     </div>
-                    <div class="mt-4">
-                        <UiButton variant="ghost" size="sm" @click="removeAddress(addr.id)">
+                    <div class="mt-4 flex gap-2">
+                        <UiButton variant="secondary" size="sm" @click="openEditForm(addr)">
+                            Edit
+                        </UiButton>
+                        <UiButton variant="ghost" size="sm" @click="removeAddress(addr)">
                             Remove
                         </UiButton>
                     </div>
@@ -190,7 +243,7 @@ function removeAddress(id: number): void {
                 description="Save a UK delivery address for faster checkout."
             >
                 <template #action>
-                    <UiButton @click="showForm = true">Add UK address</UiButton>
+                    <UiButton @click="openCreateForm">Add UK address</UiButton>
                 </template>
             </UiEmptyState>
         </div>
