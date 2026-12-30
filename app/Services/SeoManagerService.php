@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\BlogPost;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
@@ -134,6 +136,24 @@ class SeoManagerService
                     'priority' => '0.4',
                 ];
             }
+        }
+
+        foreach (Brand::query()->where('is_active', true)->get(['slug', 'updated_at']) as $brand) {
+            $urls[] = [
+                'loc' => "{$baseUrl}/brand/{$brand->slug}",
+                'lastmod' => $brand->updated_at?->toAtomString(),
+                'priority' => '0.7',
+            ];
+        }
+
+        $urls[] = ['loc' => "{$baseUrl}/blog", 'priority' => '0.7'];
+
+        foreach (BlogPost::query()->published()->get(['slug', 'updated_at']) as $post) {
+            $urls[] = [
+                'loc' => "{$baseUrl}/blog/{$post->slug}",
+                'lastmod' => $post->updated_at?->toAtomString(),
+                'priority' => '0.7',
+            ];
         }
 
         $lines = ['<?xml version="1.0" encoding="UTF-8"?>'];

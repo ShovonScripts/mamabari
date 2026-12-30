@@ -30,6 +30,13 @@ class Reports extends Page
 
     public string $period = '30d';
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasRole('super_admin') || $user->can('view_reports'));
+    }
+
     public function setPeriod(string $period): void
     {
         if (in_array($period, ['7d', '30d', '90d', 'year'], true)) {
@@ -73,6 +80,10 @@ class Reports extends Page
             'maxProductRevenue' => $maxProductRevenue,
             'coupons' => $reports->couponUsage(),
             'stock' => $reports->stockValuation(),
+            'expiringStock' => $reports->expiringStockSummary(30),
+            'grossProfit' => $reports->estimatedGrossProfit($from, $to),
+            'categoryPerformance' => $reports->categoryPerformance($from, $to),
+            'brandPerformance' => $reports->brandPerformance($from, $to),
             'fromLabel' => $from->format('d/m/Y'),
             'toLabel' => $to->format('d/m/Y'),
             'periodLabel' => match ($this->period) {
@@ -147,22 +158,39 @@ class Reports extends Page
                 ->icon(Heroicon::OutlinedCube)
                 ->color('gray')
                 ->action(function (): StreamedResponse {
-                    $products = Product::query()->orderBy('name')->get(['id', 'name', 'sku', 'stock_quantity', 'base_price_pence']);
+                    $products = Product::query()
+                        ->with('variants')
+                        ->orderBy('name')
+                        ->get();
 
                     return response()->streamDownload(function () use ($products): void {
                         $out = fopen('php://output', 'w');
                         if ($out === false) {
                             return;
                         }
-                        fputcsv($out, ['ID', 'Product', 'SKU', 'Stock Quantity', 'Price (GBP)']);
+                        fputcsv($out, ['Product ID', 'Product', 'Variant SKU', 'Type', 'Stock Quantity', 'Price (GBP)']);
                         foreach ($products as $p) {
-                            fputcsv($out, [
-                                $p->id,
-                                $p->name,
-                                $p->sku ?? '',
-                                $p->stock_quantity,
-                                number_format($p->base_price_pence / 100, 2, '.', ''),
-                            ]);
+                            if ($p->variants->isNotEmpty()) {
+                                foreach ($p->variants as $variant) {
+                                    fputcsv($out, [
+                                        $p->id,
+                                        $p->name,
+                                        $variant->sku,
+                                        'variant',
+                                        $variant->stock_quantity,
+                                        number_format($variant->effectivePricePence($p->base_price_pence) / 100, 2, '.', ''),
+                                    ]);
+                                }
+                            } else {
+                                fputcsv($out, [
+                                    $p->id,
+                                    $p->name,
+                                    $p->sku ?? '',
+                                    'simple',
+                                    $p->stock_quantity,
+                                    number_format($p->base_price_pence / 100, 2, '.', ''),
+                                ]);
+                            }
                         }
                         fclose($out);
                     }, 'mamabari-stock-report.csv', ['Content-Type' => 'text/csv']);

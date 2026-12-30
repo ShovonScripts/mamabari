@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\ProductType;
 use App\Models\Attribute;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +40,20 @@ class CatalogueQueryService
                 $q->whereIn('category_id', $categoryIds)
                     ->orWhereHas('categories', fn (Builder $cq) => $cq->whereIn('categories.id', $categoryIds));
             });
+        }
+
+        // Brand filter (slug or legacy brand text match)
+        if (! empty($filters['brand']) && is_string($filters['brand'])) {
+            $brandSlug = trim($filters['brand']);
+            $brand = Brand::query()->where('is_active', true)->where('slug', $brandSlug)->first();
+            if ($brand !== null) {
+                $query->where(function (Builder $bq) use ($brand): void {
+                    $bq->where('brand_id', $brand->id)
+                        ->orWhere('brand', $brand->name);
+                });
+            } else {
+                $query->where('brand', $brandSlug);
+            }
         }
 
         // Search query (FULLTEXT + SKU fallback)

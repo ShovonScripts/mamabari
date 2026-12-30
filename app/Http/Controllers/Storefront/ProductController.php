@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\UkAllergen;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
 use App\Models\Product;
@@ -125,6 +126,29 @@ class ProductController extends Controller
                 'size_guide' => $product->sizeGuide ? [
                     'name' => $product->sizeGuide->name,
                     'content' => $product->sizeGuide->content,
+                ] : null,
+                'food_info' => $product->is_food_product ? [
+                    'net_weight' => $product->net_weight,
+                    'country_of_origin' => $product->country_of_origin,
+                    'manufacturer' => $product->manufacturer,
+                    'ingredients' => $product->ingredients,
+                    'storage_instructions' => $product->storage_instructions,
+                    'preparation_instructions' => $product->preparation_instructions,
+                    'nutritional_info' => $product->nutritional_info,
+                    'allergens' => [
+                        'contains' => array_values(array_map(
+                            fn (string $v): string => UkAllergen::tryFrom($v)?->label() ?? $v,
+                            is_array($product->allergens['contains'] ?? null) ? $product->allergens['contains'] : [],
+                        )),
+                        'may_contain' => array_values(array_map(
+                            fn (string $v): string => UkAllergen::tryFrom($v)?->label() ?? $v,
+                            is_array($product->allergens['may_contain'] ?? null) ? $product->allergens['may_contain'] : [],
+                        )),
+                        'free' => array_values(array_map(
+                            fn (string $v): string => UkAllergen::tryFrom($v)?->label() ?? $v,
+                            is_array($product->allergens['free'] ?? null) ? $product->allergens['free'] : [],
+                        )),
+                    ],
                 ] : null,
                 'images' => $images,
                 'variant_attributes' => $variantAttributes,

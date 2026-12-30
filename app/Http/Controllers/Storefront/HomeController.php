@@ -9,6 +9,7 @@ use App\Http\Resources\ProductCardResource;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Combo;
+use App\Models\HomepageSection;
 use App\Models\Product;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,11 +76,25 @@ class HomeController extends Controller
             ->orderBy('sort_order')
             ->first(['id', 'title', 'subtitle', 'cta_label', 'cta_url', 'image']);
 
+        $homepageSections = HomepageSection::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'type', 'title', 'config', 'sort_order'])
+            ->map(static fn (HomepageSection $section): array => [
+                'id' => $section->id,
+                'type' => $section->type,
+                'title' => $section->title,
+                'config' => $section->config ?? [],
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Home', [
             'heroBanner' => $heroBanner,
             'categories' => $categories,
             'featuredProducts' => ProductCardResource::collection($featuredProducts)->resolve(),
             'featuredCombos' => $featuredCombos,
+            'homepageSections' => $homepageSections,
         ]);
     }
 }

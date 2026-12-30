@@ -22,6 +22,18 @@ interface FeaturedCombo {
     items_count: number;
 }
 
+interface HomepageSectionItem {
+    id: number;
+    type: string;
+    title: string | null;
+    config: {
+        subtitle?: string;
+        body?: string;
+        cta_label?: string;
+        cta_url?: string;
+    };
+}
+
 defineProps<{
     heroBanner?: {
         title: string;
@@ -32,6 +44,7 @@ defineProps<{
     categories: CategorySummary[];
     featuredProducts: ProductCardItem[];
     featuredCombos?: FeaturedCombo[];
+    homepageSections?: HomepageSectionItem[];
 }>();
 
 const page = usePage<{
@@ -440,5 +453,39 @@ function categoryStyle(slug: string): {
                 <AlponaDivider />
             </div>
         </section>
+
+        <!-- Dynamic CMS Homepage Sections (managed via /admin/homepage-sections) -->
+        <template v-for="section in homepageSections ?? []" :key="section.id">
+            <section
+                v-if="section.type === 'promotional' || section.type === 'custom_content'"
+                class="mx-auto max-w-7xl px-4 pb-12 sm:px-6"
+            >
+                <div class="border-line bg-paper rounded-2xl border p-6 text-center sm:p-10">
+                    <p
+                        v-if="section.config?.subtitle"
+                        class="text-brand-terracotta text-xs font-semibold uppercase"
+                    >
+                        {{ section.config.subtitle }}
+                    </p>
+                    <h2
+                        v-if="section.title"
+                        class="text-ink mt-1 font-serif text-2xl font-semibold sm:text-3xl"
+                    >
+                        {{ section.title }}
+                    </h2>
+                    <p
+                        v-if="section.config?.body"
+                        class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-stone-600"
+                    >
+                        {{ section.config.body }}
+                    </p>
+                    <div v-if="section.config?.cta_label && section.config?.cta_url" class="mt-5">
+                        <UiButton :href="section.config.cta_url">
+                            {{ section.config.cta_label }}
+                        </UiButton>
+                    </div>
+                </div>
+            </section>
+        </template>
     </StorefrontLayout>
 </template>

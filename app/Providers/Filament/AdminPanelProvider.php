@@ -48,10 +48,12 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Sales',
                 'Catalogue',
+                'Inventory',
                 'Customers',
                 'Marketing',
                 'SEO',
                 'Settings',
+                'System',
             ])
             ->login()
             ->profile()

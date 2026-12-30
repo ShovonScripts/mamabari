@@ -37,9 +37,15 @@ class VariantsRelationManager extends RelationManager
                     ->required()
                     ->maxLength(100),
                 TextInput::make('price_pence')
-                    ->label('Override price (pence)')
+                    ->label('Override price (£, optional)')
+                    ->prefix('£')
+                    ->helperText('Leave blank to use the product base price.')
                     ->numeric()
-                    ->nullable(),
+                    ->step('0.01')
+                    ->minValue(0)
+                    ->nullable()
+                    ->formatStateUsing(fn (mixed $state): ?string => filled($state) ? number_format(((float) $state) / 100, 2, '.', '') : null)
+                    ->dehydrateStateUsing(fn (mixed $state): ?int => filled($state) ? (int) round(((float) $state) * 100) : null),
                 TextInput::make('stock_quantity')
                     ->numeric()
                     ->default(0)
@@ -61,7 +67,12 @@ class VariantsRelationManager extends RelationManager
                     ->getStateUsing(fn (ProductVariant $record): string => $record->label() ?: '—'),
                 TextColumn::make('price_pence')
                     ->label('Price')
-                    ->getStateUsing(fn (ProductVariant $record): string => Money::ofPence($record->effectivePricePence())->format()),
+                    ->getStateUsing(function (ProductVariant $record): string {
+                        /** @var Product $product */
+                        $product = $this->getOwnerRecord();
+
+                        return Money::ofPence($record->effectivePricePence($product->base_price_pence))->format();
+                    }),
                 TextColumn::make('stock_quantity')->label('Stock'),
                 IconColumn::make('is_active')->label('Active')->boolean(),
             ])

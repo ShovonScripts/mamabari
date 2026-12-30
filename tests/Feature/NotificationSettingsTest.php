@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Jobs\SendTelegramNotificationJob;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\MailConfigService;
 use App\Services\TelegramNotificationService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 it('renders the Telegram & SMTP settings page for super admin', function (): void {
     $this->seed(RolesAndPermissionsSeeder::class);
@@ -24,7 +27,8 @@ it('renders the Telegram & SMTP settings page for super admin', function (): voi
         ->assertSee('SMTP / Email Settings');
 });
 
-it('sends a Telegram notification when an order is placed and paid', function (): void {
+it('encrypts telegram bot token and dispatches queued jobs for order placed and paid', function (): void {
+    Queue::fake();
     Http::fake([
         'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]], 200),
     ]);
@@ -37,6 +41,11 @@ it('sends a Telegram notification when an order is placed and paid', function ()
         'telegram_notify_new_order' => true,
         'telegram_notify_payment_paid' => true,
     ]);
+
+    // Stored encrypted at rest
+    $rawToken = (string) Setting::query()->where('key', 'telegram_bot_token')->value('value');
+    expect($rawToken)->toStartWith('enc:')
+        ->and($rawToken)->not->toContain('123456:TEST_TOKEN');
 
     $order = Order::query()->create([
         'number' => 'MB-TEST-1001',
@@ -54,10 +63,13 @@ it('sends a Telegram notification when an order is placed and paid', function ()
     $service->sendOrderPlaced($order);
     $service->sendOrderPaid($order);
 
-    Http::assertSentCount(2);
+    Queue::assertPushed(SendTelegramNotificationJob::class, 2);
+
+    // Direct delivery hits Telegram API with decrypted token
+    $result = $service->deliverNow('Test alert message');
+    expect($result['ok'])->toBeTrue();
     Http::assertSent(fn ($request): bool => str_contains($request->url(), 'bot123456:TEST_TOKEN/sendMessage')
-        && $request['chat_id'] === '-100999888'
-        && str_contains((string) $request['text'], 'MB-TEST-1001'));
+        && $request['chat_id'] === '-100999888');
 });
 
 it('saves SMTP settings and applies runtime mail configuration', function (): void {

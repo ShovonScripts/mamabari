@@ -12,7 +12,10 @@ use Illuminate\Support\Carbon;
  * @property string $provider
  * @property string $event_id
  * @property string $type
+ * @property ?string $payment_reference
+ * @property string $status
  * @property ?array<string, mixed> $payload
+ * @property ?string $error_message
  * @property ?Carbon $processed_at
  */
 class WebhookEvent extends Model
@@ -21,7 +24,10 @@ class WebhookEvent extends Model
         'provider',
         'event_id',
         'type',
+        'payment_reference',
+        'status',
         'payload',
+        'error_message',
         'processed_at',
     ];
 

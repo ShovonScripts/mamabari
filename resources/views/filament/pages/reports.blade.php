@@ -228,5 +228,74 @@
                 </table>
             </div>
         </div>
+
+        {{-- Phase 3 Operational & Estimated Profit Insights --}}
+        <div class="mb-rep-grid-2">
+            <div class="mb-rep-card">
+                <div class="mb-rep-card-head">
+                    <div>
+                        <h3>Estimated Gross Profit &amp; Refunds</h3>
+                        <p>Estimated from products with a unit cost price configured (not net profit)</p>
+                    </div>
+                </div>
+                <div style="display: grid; gap: 0.65rem; font-size: 0.875rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Revenue Growth vs Prior Period</span>
+                        <strong>{{ $sales['revenue_growth_pct'] !== null ? ($sales['revenue_growth_pct'] >= 0 ? '+' : '').$sales['revenue_growth_pct'].'%' : 'N/A' }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Refunds Issued</span>
+                        <strong>{{ \App\Support\Money::ofPence($sales['refunds_pence'])->format() }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Expiring Stock (30 days, {{ $expiringStock['expiring_units'] }} units)</span>
+                        <strong>{{ \App\Support\Money::ofPence($expiringStock['expiring_value_pence'])->format() }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-top: 1px solid #e5e7eb; padding-top: 0.5rem;">
+                        <span>Estimated Gross Profit ({{ $grossProfit['costed_items_count'] }} costed lines)</span>
+                        <strong>{{ \App\Support\Money::ofPence($grossProfit['estimated_gross_profit_pence'])->format() }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-rep-card">
+                <div class="mb-rep-card-head">
+                    <div>
+                        <h3>Category &amp; Brand Performance</h3>
+                        <p>Revenue in {{ strtolower($periodLabel) }}</p>
+                    </div>
+                </div>
+                <div class="mb-rep-table-wrap">
+                    <table class="mb-rep-table">
+                        <thead>
+                            <tr>
+                                <th>Category / Brand</th>
+                                <th class="mb-num">Units</th>
+                                <th class="mb-num">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($categoryPerformance as $cat)
+                                <tr>
+                                    <td>Category: <strong>{{ $cat->category_name }}</strong></td>
+                                    <td class="mb-num">{{ $cat->units_sold }}</td>
+                                    <td class="mb-num">{{ \App\Support\Money::ofPence((int) $cat->revenue_pence)->format() }}</td>
+                                </tr>
+                            @endforeach
+                            @foreach ($brandPerformance as $br)
+                                <tr>
+                                    <td>Brand: <strong>{{ $br->brand_name }}</strong></td>
+                                    <td class="mb-num">{{ $br->units_sold }}</td>
+                                    <td class="mb-num">{{ \App\Support\Money::ofPence((int) $br->revenue_pence)->format() }}</td>
+                                </tr>
+                            @endforeach
+                            @if ($categoryPerformance->isEmpty() && $brandPerformance->isEmpty())
+                                <tr><td colspan="3" class="mb-rep-td-empty">No category or brand sales recorded in this period.</td></tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </x-filament-panels::page>

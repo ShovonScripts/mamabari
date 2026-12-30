@@ -44,9 +44,14 @@ class ShippingZoneForm
                                 TextInput::make('name')->required()->maxLength(120),
                                 TextInput::make('carrier_name')->maxLength(120),
                                 TextInput::make('free_shipping_threshold_pence')
-                                    ->label('Free delivery over (pence)')
+                                    ->label('Free delivery over (£)')
+                                    ->prefix('£')
                                     ->numeric()
-                                    ->nullable(),
+                                    ->step('0.01')
+                                    ->minValue(0)
+                                    ->nullable()
+                                    ->formatStateUsing(fn (mixed $state): ?string => filled($state) ? number_format(((float) $state) / 100, 2, '.', '') : null)
+                                    ->dehydrateStateUsing(fn (mixed $state): ?int => filled($state) ? (int) round(((float) $state) * 100) : null),
                                 TextInput::make('estimated_min_days')->numeric()->default(3)->required(),
                                 TextInput::make('estimated_max_days')->numeric()->default(5)->required(),
                                 Toggle::make('is_active')->default(true),
@@ -65,7 +70,15 @@ class ShippingZoneForm
                                             ->required(),
                                         TextInput::make('min_value')->numeric()->default(0)->required(),
                                         TextInput::make('max_value')->numeric()->nullable(),
-                                        TextInput::make('price_pence')->label('Price (pence)')->numeric()->required(),
+                                        TextInput::make('price_pence')
+                                            ->label('Price (£)')
+                                            ->prefix('£')
+                                            ->numeric()
+                                            ->step('0.01')
+                                            ->minValue(0)
+                                            ->required()
+                                            ->formatStateUsing(fn (mixed $state): string => filled($state) ? number_format(((float) $state) / 100, 2, '.', '') : '')
+                                            ->dehydrateStateUsing(fn (mixed $state): int => (int) round(((float) ($state ?? 0)) * 100)),
                                     ]),
                             ]),
                     ]),

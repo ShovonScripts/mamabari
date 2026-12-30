@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -26,6 +28,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property int $id
  * @property int $vendor_id
  * @property int $category_id
+ * @property ?int $brand_id
  * @property int $tax_class_id
  * @property ?int $size_guide_id
  * @property string $name
@@ -36,6 +39,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property ?string $brand
  * @property int $base_price_pence
  * @property ?int $compare_at_price_pence
+ * @property ?int $cost_price_pence
  * @property ?string $sku
  * @property bool $track_inventory
  * @property int $stock_quantity
@@ -43,11 +47,20 @@ use Spatie\Sluggable\SlugOptions;
  * @property int $weight_grams
  * @property ProductStatus $status
  * @property bool $is_featured
+ * @property bool $is_food_product
  * @property ?Carbon $published_at
  * @property float $rating_average
  * @property int $rating_count
  * @property ?string $meta_title
  * @property ?string $meta_description
+ * @property ?string $ingredients
+ * @property ?string $country_of_origin
+ * @property ?string $manufacturer
+ * @property ?string $storage_instructions
+ * @property ?string $preparation_instructions
+ * @property ?string $nutritional_info
+ * @property ?string $net_weight
+ * @property ?array<string, mixed> $allergens
  */
 class Product extends Model implements HasMedia
 {
@@ -56,11 +69,22 @@ class Product extends Model implements HasMedia
 
     use HasSlug;
     use InteractsWithMedia;
+    use LogsActivity;
     use SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('products')
+            ->logOnly(['name', 'sku', 'base_price_pence', 'compare_at_price_pence', 'stock_quantity', 'status', 'is_featured'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $fillable = [
         'vendor_id',
         'category_id',
+        'brand_id',
         'tax_class_id',
         'size_guide_id',
         'name',
@@ -71,6 +95,7 @@ class Product extends Model implements HasMedia
         'brand',
         'base_price_pence',
         'compare_at_price_pence',
+        'cost_price_pence',
         'sku',
         'track_inventory',
         'stock_quantity',
@@ -78,11 +103,20 @@ class Product extends Model implements HasMedia
         'weight_grams',
         'status',
         'is_featured',
+        'is_food_product',
         'published_at',
         'rating_average',
         'rating_count',
         'meta_title',
         'meta_description',
+        'ingredients',
+        'country_of_origin',
+        'manufacturer',
+        'storage_instructions',
+        'preparation_instructions',
+        'nutritional_info',
+        'net_weight',
+        'allergens',
     ];
 
     public function getSlugOptions(): SlugOptions
@@ -130,6 +164,14 @@ class Product extends Model implements HasMedia
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<Brand, $this>
+     */
+    public function brandRecord(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class, 'brand_id');
     }
 
     /**
@@ -192,6 +234,14 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<ProductBatch, $this>
+     */
+    public function batches(): HasMany
+    {
+        return $this->hasMany(ProductBatch::class);
+    }
+
+    /**
      * @param  Builder<Product>  $query
      * @return Builder<Product>
      */
@@ -243,11 +293,14 @@ class Product extends Model implements HasMedia
             'status' => ProductStatus::class,
             'base_price_pence' => 'integer',
             'compare_at_price_pence' => 'integer',
+            'cost_price_pence' => 'integer',
             'track_inventory' => 'boolean',
             'stock_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
             'weight_grams' => 'integer',
             'is_featured' => 'boolean',
+            'is_food_product' => 'boolean',
+            'allergens' => 'array',
             'published_at' => 'datetime',
             'rating_average' => 'float',
             'rating_count' => 'integer',

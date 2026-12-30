@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\FulfilmentStatus;
+use App\Enums\InventoryMovementReason;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Mail\OrderConfirmationMail;
@@ -12,6 +13,7 @@ use App\Mail\OrderShippedMail;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
+use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
@@ -190,43 +192,84 @@ class OrderService
 
     public function transitionStatus(Order $order, OrderStatus $newStatus, ?User $actor = null, ?string $note = null): void
     {
-        $previous = $order->status->value;
-        if ($previous === $newStatus->value) {
+        $current = $order->status;
+        if ($current === $newStatus) {
             return;
         }
 
-        $order->update(['status' => $newStatus]);
+        if (! $current->canTransitionTo($newStatus)) {
+            throw new RuntimeException("Cannot transition order from {$current->label()} to {$newStatus->label()}.");
+        }
 
-        $order->statusHistories()->create([
-            'from_status' => $previous,
-            'to_status' => $newStatus->value,
-            'note' => $note,
-            'user_id' => $actor?->id,
-        ]);
+        if ($newStatus === OrderStatus::Cancelled) {
+            $this->cancel($order, $actor, $note);
+
+            return;
+        }
+
+        DB::transaction(function () use ($order, $current, $newStatus, $actor, $note): void {
+            $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($lockedOrder->status === $newStatus) {
+                return;
+            }
+
+            if (! $lockedOrder->status->canTransitionTo($newStatus)) {
+                throw new RuntimeException("Cannot transition order from {$lockedOrder->status->label()} to {$newStatus->label()}.");
+            }
+
+            $updates = ['status' => $newStatus];
+            if ($newStatus === OrderStatus::Delivered) {
+                $updates['fulfilment_status'] = FulfilmentStatus::Fulfilled;
+                $lockedOrder->shipments()->whereNull('delivered_at')->update(['delivered_at' => now()]);
+            }
+
+            $lockedOrder->update($updates);
+
+            $lockedOrder->statusHistories()->create([
+                'from_status' => $current->value,
+                'to_status' => $newStatus->value,
+                'note' => $note,
+                'user_id' => $actor?->id,
+            ]);
+        });
     }
 
     public function cancel(Order $order, ?User $actor = null, ?string $note = null): void
     {
-        if ($order->status === OrderStatus::Cancelled) {
-            return;
-        }
-
         DB::transaction(function () use ($order, $actor, $note): void {
-            $previous = $order->status->value;
+            $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($lockedOrder->status === OrderStatus::Cancelled) {
+                return;
+            }
 
-            $order->update([
+            if ($lockedOrder->payment_status === PaymentStatus::Succeeded) {
+                throw new RuntimeException('Paid orders must be refunded rather than cancelled directly.');
+            }
+
+            $previous = $lockedOrder->status->value;
+
+            $lockedOrder->update([
                 'status' => OrderStatus::Cancelled,
                 'cancelled_at' => now(),
             ]);
 
-            $order->statusHistories()->create([
+            $lockedOrder->statusHistories()->create([
                 'from_status' => $previous,
                 'to_status' => OrderStatus::Cancelled->value,
                 'note' => $note ?? 'Order cancelled.',
                 'user_id' => $actor?->id,
             ]);
 
-            $this->inventory->releaseForOrder($order, $actor);
+            // Idempotent guard: only release reserved inventory once per order
+            $alreadyReleased = InventoryMovement::query()
+                ->where('reference_type', Order::class)
+                ->where('reference_id', $lockedOrder->id)
+                ->where('reason', InventoryMovementReason::ReservationRelease->value)
+                ->exists();
+
+            if (! $alreadyReleased) {
+                $this->inventory->releaseForOrder($lockedOrder, $actor);
+            }
         });
     }
 

@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Orders\Tables;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Models\Order;
 use App\Services\InvoiceService;
 use App\Services\OrderService;
@@ -86,7 +87,12 @@ class OrdersTable
                         ->label('Dispatch Order')
                         ->icon(Heroicon::OutlinedTruck)
                         ->color('primary')
-                        ->visible(fn (Order $record): bool => in_array($record->status, [OrderStatus::Paid, OrderStatus::Processing], true))
+                        ->visible(fn (Order $record): bool => in_array($record->status, [
+                            OrderStatus::Paid,
+                            OrderStatus::Confirmed,
+                            OrderStatus::Processing,
+                            OrderStatus::Packed,
+                        ], true))
                         ->schema([
                             TextInput::make('carrier')->required()->default('Royal Mail Tracked 48'),
                             TextInput::make('tracking_number')->label('Tracking number'),
@@ -109,13 +115,19 @@ class OrdersTable
                         ->color('success')
                         ->requiresConfirmation()
                         ->visible(fn (Order $record): bool => $record->status === OrderStatus::Shipped)
-                        ->action(function (Order $record): void {
-                            $record->update([
-                                'status' => OrderStatus::Delivered,
-                                'delivered_at' => now(),
-                            ]);
+                        ->action(function (Order $record, OrderService $orders): void {
+                            try {
+                                $orders->transitionStatus(
+                                    order: $record,
+                                    newStatus: OrderStatus::Delivered,
+                                    actor: auth()->user(),
+                                    note: 'Marked as delivered in admin panel.',
+                                );
 
-                            Notification::make()->title("Order {$record->number} marked as delivered.")->success()->send();
+                                Notification::make()->title("Order {$record->number} marked as delivered.")->success()->send();
+                            } catch (RuntimeException $e) {
+                                Notification::make()->title($e->getMessage())->danger()->send();
+                            }
                         }),
                     Action::make('invoice')
                         ->label('Download Invoice PDF')
@@ -134,7 +146,8 @@ class OrdersTable
                         ->label('Issue Refund')
                         ->icon(Heroicon::OutlinedArrowUturnLeft)
                         ->color('danger')
-                        ->visible(fn (Order $record): bool => in_array($record->payment_status, [PaymentStatus::Succeeded, PaymentStatus::PartiallyRefunded], true))
+                        ->visible(fn (Order $record): bool => (auth()->user()?->hasRole(UserRole::SuperAdmin->value) || (auth()->user()?->can('refund_orders') ?? false))
+                            && in_array($record->payment_status, [PaymentStatus::Succeeded, PaymentStatus::PartiallyRefunded], true))
                         ->schema([
                             TextInput::make('amount_gbp')
                                 ->label('Amount to refund (£)')

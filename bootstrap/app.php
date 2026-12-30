@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\CheckStoreMaintenanceMode;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleSeoRedirects;
 use App\Http\Middleware\SecurityHeaders;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(HandleSeoRedirects::class);
         $middleware->web(append: [
             SecurityHeaders::class,
+            CheckStoreMaintenanceMode::class,
             HandleInertiaRequests::class,
         ]);
         $middleware->validateCsrfTokens(except: [

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
 use App\Models\Attribute;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Services\CatalogueQueryService;
 use Illuminate\Http\Request;
@@ -35,6 +36,18 @@ class CatalogueController extends Controller
         return $this->renderListing($request, $category, $category->name);
     }
 
+    public function brand(Request $request, string $slug): Response
+    {
+        $brand = Brand::query()
+            ->where('is_active', true)
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $request->merge(['brand' => $brand->slug]);
+
+        return $this->renderListing($request, null, $brand->name);
+    }
+
     public function search(Request $request): Response
     {
         $term = trim((string) $request->query('q', ''));
@@ -44,7 +57,7 @@ class CatalogueController extends Controller
 
     private function renderListing(Request $request, ?Category $category, string $title): Response
     {
-        $filters = $request->only(['q', 'category', 'min_price', 'max_price', 'in_stock', 'on_sale', 'rating', 'sort', 'attr']);
+        $filters = $request->only(['q', 'category', 'brand', 'min_price', 'max_price', 'in_stock', 'on_sale', 'rating', 'sort', 'attr']);
         $paginator = $this->catalogue->list($filters, $category);
 
         $categories = Category::query()

@@ -68,17 +68,28 @@ class InventoryService
 
     /**
      * Reserve (decrement) stock for every line item in an order.
+     * For food products with active batches, allocates FEFO (First Expired, First Out) automatically.
      *
      * @throws InsufficientStockException
      */
     public function reserveForOrder(Order $order): void
     {
         $order->loadMissing(['items.product', 'items.variant']);
+        $foodCompliance = app(FoodComplianceService::class);
 
-        DB::transaction(function () use ($order): void {
+        DB::transaction(function () use ($order, $foodCompliance): void {
             foreach ($order->items as $item) {
                 if ($item->product === null) {
                     continue;
+                }
+
+                $batchNote = null;
+                if ($item->product->is_food_product && $item->product->batches()->exists()) {
+                    $allocations = $foodCompliance->allocateFefo($item->product, $item->quantity, $item->variant_id);
+                    $batchSummary = collect($allocations)
+                        ->map(fn (array $a): string => "{$a['batch_number']}×{$a['allocated']}")
+                        ->implode(', ');
+                    $batchNote = " (FEFO: {$batchSummary})";
                 }
 
                 $this->adjust(
@@ -87,7 +98,7 @@ class InventoryService
                     quantityChange: -$item->quantity,
                     reason: InventoryMovementReason::Sale,
                     reference: $order,
-                    note: "Reserved for order {$order->number}",
+                    note: "Reserved for order {$order->number}".($batchNote ?? ''),
                 );
             }
         });

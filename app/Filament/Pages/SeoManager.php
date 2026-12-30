@@ -28,6 +28,13 @@ class SeoManager extends Page
 
     public string $activeTab = 'overview';
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasRole('super_admin') || $user->can('manage_settings') || $user->can('manage_content'));
+    }
+
     // Global Meta & Verification
     public string $seo_site_title = '';
 

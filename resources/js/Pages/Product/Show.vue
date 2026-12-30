@@ -688,6 +688,60 @@ function toggleWishlist(): void {
                 </div>
             </div>
 
+            <!-- UK Food & Allergen Information (shown only for food/grocery products) -->
+            <section
+                v-if="product.food_info"
+                class="border-line bg-paper mt-12 rounded-2xl border p-6"
+                aria-label="Food and allergen information"
+            >
+                <h2 class="text-ink font-serif text-xl font-semibold">
+                    Ingredients, Allergens &amp; Origin
+                </h2>
+                <div class="mt-4 grid grid-cols-1 gap-5 text-sm md:grid-cols-2">
+                    <div v-if="product.food_info.ingredients">
+                        <p class="text-ink font-semibold">Ingredients</p>
+                        <p class="mt-1 leading-relaxed text-stone-600">
+                            {{ product.food_info.ingredients }}
+                        </p>
+                    </div>
+                    <div class="space-y-2">
+                        <p
+                            v-if="product.food_info.allergens.contains.length > 0"
+                            class="text-brand-red"
+                        >
+                            <strong class="font-semibold">Contains:</strong>
+                            {{ product.food_info.allergens.contains.join(', ') }}
+                        </p>
+                        <p
+                            v-if="product.food_info.allergens.may_contain.length > 0"
+                            class="text-amber-800"
+                        >
+                            <strong class="font-semibold">May contain:</strong>
+                            {{ product.food_info.allergens.may_contain.join(', ') }}
+                        </p>
+                        <p
+                            v-if="product.food_info.allergens.free.length > 0"
+                            class="text-brand-green"
+                        >
+                            <strong class="font-semibold">Verified free from:</strong>
+                            {{ product.food_info.allergens.free.join(', ') }}
+                        </p>
+                        <p v-if="product.food_info.country_of_origin" class="text-stone-600">
+                            <strong class="text-ink font-semibold">Origin:</strong>
+                            {{ product.food_info.country_of_origin }}
+                        </p>
+                        <p v-if="product.food_info.net_weight" class="text-stone-600">
+                            <strong class="text-ink font-semibold">Net weight:</strong>
+                            {{ product.food_info.net_weight }}
+                        </p>
+                        <p v-if="product.food_info.storage_instructions" class="text-stone-600">
+                            <strong class="text-ink font-semibold">Storage:</strong>
+                            {{ product.food_info.storage_instructions }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
             <!-- Customer Reviews -->
             <section class="border-line mt-16 border-t pt-12">
                 <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">

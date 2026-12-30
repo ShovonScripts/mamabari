@@ -80,17 +80,27 @@ class ReturnService
         Mail::to($return->order->email)->queue(new ReturnStatusMail($return->order, $return));
     }
 
-    public function refundReturn(OrderReturn $return, int $amountPence, ?User $actor = null, bool $restock = true): void
+    public function refundReturn(OrderReturn $return, int $amountPence, ?User $actor = null, bool $restock = false): void
     {
         $return->loadMissing('order');
 
-        $this->orderService->issueRefund(
+        if ($return->status === ReturnStatus::Refunded) {
+            throw new RuntimeException('This return has already been refunded.');
+        }
+
+        if ($return->order->refunds()->where('return_id', $return->id)->exists()) {
+            throw new RuntimeException('A refund has already been issued for this return request.');
+        }
+
+        $refund = $this->orderService->issueRefund(
             order: $return->order,
             amountPence: $amountPence,
             reason: "Return #{$return->id}: {$return->reason}",
             actor: $actor,
             restock: $restock,
         );
+
+        $refund->update(['return_id' => $return->id]);
 
         $this->updateStatus($return, ReturnStatus::Refunded);
     }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Jobs\SendTelegramNotificationJob;
 use App\Models\Order;
 use App\Support\Money;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -37,7 +39,17 @@ class TelegramNotificationService
     {
         $values = [];
         foreach ($this->defaults() as $key => $default) {
-            $values[$key] = $this->settings->get($key, $default);
+            $raw = $this->settings->get($key, $default);
+
+            if ($key === 'telegram_bot_token' && is_string($raw) && str_starts_with($raw, 'enc:')) {
+                try {
+                    $raw = Crypt::decryptString(substr($raw, 4));
+                } catch (Throwable) {
+                    $raw = '';
+                }
+            }
+
+            $values[$key] = $raw;
         }
 
         return $values;
@@ -55,6 +67,10 @@ class TelegramNotificationService
 
             if (is_bool($default)) {
                 $this->settings->set($key, (bool) $data[$key], 'notifications');
+            } elseif ($key === 'telegram_bot_token') {
+                $token = trim((string) $data[$key]);
+                $stored = $token !== '' ? 'enc:'.Crypt::encryptString($token) : '';
+                $this->settings->set($key, $stored, 'notifications');
             } else {
                 $this->settings->set($key, trim((string) $data[$key]), 'notifications');
             }
@@ -71,11 +87,25 @@ class TelegramNotificationService
     }
 
     /**
-     * Send an HTML message via the Telegram Bot API.
+     * Queue a Telegram HTML message so checkout and webhooks never block on Telegram API latency.
+     */
+    public function queueMessage(string $htmlText): void
+    {
+        try {
+            SendTelegramNotificationJob::dispatch($htmlText);
+        } catch (Throwable $e) {
+            Log::warning('Failed to dispatch Telegram notification job', [
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Immediately deliver an HTML message via the Telegram Bot API (used by queued jobs & admin Test button).
      *
      * @return array{ok: bool, message: string}
      */
-    public function sendMessage(string $htmlText, ?string $tokenOverride = null, ?string $chatIdOverride = null): array
+    public function deliverNow(string $htmlText, ?string $tokenOverride = null, ?string $chatIdOverride = null): array
     {
         $cfg = $this->getSettings();
         $token = trim($tokenOverride ?? (string) $cfg['telegram_bot_token']);
@@ -90,6 +120,8 @@ class TelegramNotificationService
 
         try {
             $response = Http::timeout(8)
+                ->connectTimeout(4)
+                ->retry(2, 250, throw: false)
                 ->asJson()
                 ->post("https://api.telegram.org/bot{$token}/sendMessage", [
                     'chat_id' => $chatId,
@@ -121,6 +153,16 @@ class TelegramNotificationService
         }
     }
 
+    /**
+     * Backwards-compatible alias for admin test button.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function sendMessage(string $htmlText, ?string $tokenOverride = null, ?string $chatIdOverride = null): array
+    {
+        return $this->deliverNow($htmlText, $tokenOverride, $chatIdOverride);
+    }
+
     public function sendOrderPlaced(Order $order): void
     {
         $cfg = $this->getSettings();
@@ -148,7 +190,7 @@ class TelegramNotificationService
             '<a href="'.e($adminUrl).'">Open Order in Admin →</a>',
         ];
 
-        $this->sendMessage(implode("\n", $lines));
+        $this->queueMessage(implode("\n", $lines));
     }
 
     public function sendOrderPaid(Order $order): void
@@ -171,6 +213,6 @@ class TelegramNotificationService
             '<a href="'.e($adminUrl).'">Dispatch Order in Admin →</a>',
         ];
 
-        $this->sendMessage(implode("\n", $lines));
+        $this->queueMessage(implode("\n", $lines));
     }
 }

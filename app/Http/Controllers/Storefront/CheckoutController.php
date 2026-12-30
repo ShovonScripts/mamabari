@@ -192,7 +192,7 @@ class CheckoutController extends Controller
     private function authorizeOrderAccess(Request $request, Order $order): void
     {
         $user = $request->user();
-        if ($user !== null && $user->can('orders.view')) {
+        if ($user !== null && ($user->hasRole('super_admin') || $user->can('manage_orders'))) {
             return;
         }
 

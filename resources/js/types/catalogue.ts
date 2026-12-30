@@ -58,6 +58,21 @@ export interface ProductVariantItem {
     attribute_value_ids: number[];
 }
 
+export interface ProductFoodInfo {
+    net_weight: string | null;
+    country_of_origin: string | null;
+    manufacturer: string | null;
+    ingredients: string | null;
+    storage_instructions: string | null;
+    preparation_instructions: string | null;
+    nutritional_info: string | null;
+    allergens: {
+        contains: string[];
+        may_contain: string[];
+        free: string[];
+    };
+}
+
 export interface ProductDetail {
     id: number;
     name: string;
@@ -80,6 +95,7 @@ export interface ProductDetail {
     meta_description: string | null;
     category: CategorySummary | null;
     size_guide: { name: string; content: string } | null;
+    food_info?: ProductFoodInfo | null;
     images: ProductImageItem[];
     variant_attributes: {
         attribute_id: number;

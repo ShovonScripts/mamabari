@@ -9,13 +9,16 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductBatch;
+use App\Models\Refund;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ReportService
 {
     /**
-     * @return array{orders_count: int, revenue_pence: int, discount_pence: int, shipping_pence: int, vat_pence: int, average_order_value_pence: int}
+     * @return array{orders_count: int, revenue_pence: int, discount_pence: int, shipping_pence: int, vat_pence: int, refunds_pence: int, average_order_value_pence: int, revenue_growth_pct: ?float}
      */
     public function salesSummary(Carbon $from, Carbon $to): array
     {
@@ -29,13 +32,133 @@ class ReportService
         $shipping = (int) (clone $orders)->sum('shipping_pence');
         $vat = (int) (clone $orders)->sum('tax_pence');
 
+        $refunds = (int) Refund::query()
+            ->where('status', 'succeeded')
+            ->whereBetween('created_at', [$from, $to])
+            ->sum('amount_pence');
+
+        $spanSeconds = max(1, (int) $from->diffInSeconds($to));
+        $prevFrom = $from->copy()->subSeconds($spanSeconds);
+        $prevTo = $from->copy()->subSecond();
+        $prevRevenue = (int) Order::query()
+            ->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->whereBetween('placed_at', [$prevFrom, $prevTo])
+            ->sum('total_pence');
+
+        $growthPct = $prevRevenue > 0
+            ? round((($revenue - $prevRevenue) / $prevRevenue) * 100, 1)
+            : null;
+
         return [
             'orders_count' => $count,
             'revenue_pence' => $revenue,
             'discount_pence' => $discount,
             'shipping_pence' => $shipping,
             'vat_pence' => $vat,
+            'refunds_pence' => $refunds,
             'average_order_value_pence' => $count > 0 ? (int) round($revenue / $count) : 0,
+            'revenue_growth_pct' => $growthPct,
+        ];
+    }
+
+    /**
+     * Estimated gross profit based solely on products with `cost_price_pence` populated.
+     * Clearly distinguished from actual net profit (excludes overheads, fees, and uncosted items).
+     *
+     * @return array{costed_revenue_pence: int, estimated_cogs_pence: int, estimated_gross_profit_pence: int, costed_items_count: int}
+     */
+    public function estimatedGrossProfit(Carbon $from, Carbon $to): array
+    {
+        $items = OrderItem::query()
+            ->whereHas('order', fn ($q) => $q
+                ->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+                ->whereBetween('placed_at', [$from, $to]))
+            ->whereHas('product', fn ($q) => $q->whereNotNull('cost_price_pence'))
+            ->with('product:id,cost_price_pence')
+            ->get(['id', 'product_id', 'quantity', 'total_pence', 'tax_pence']);
+
+        $costedRevenue = 0;
+        $estimatedCogs = 0;
+
+        foreach ($items as $item) {
+            $cost = (int) ($item->product->cost_price_pence ?? 0);
+            $costedRevenue += max(0, $item->total_pence - $item->tax_pence);
+            $estimatedCogs += $cost * $item->quantity;
+        }
+
+        return [
+            'costed_revenue_pence' => $costedRevenue,
+            'estimated_cogs_pence' => $estimatedCogs,
+            'estimated_gross_profit_pence' => $costedRevenue - $estimatedCogs,
+            'costed_items_count' => $items->count(),
+        ];
+    }
+
+    /**
+     * @return Collection<int, object{category_name: string, units_sold: int|string, revenue_pence: int|string}>
+     */
+    public function categoryPerformance(Carbon $from, Carbon $to, int $limit = 8): Collection
+    {
+        /** @var Collection<int, object{category_name: string, units_sold: int|string, revenue_pence: int|string}> */
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->join('categories', 'categories.id', '=', 'products.category_id')
+            ->whereIn('orders.payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->selectRaw('categories.name as category_name, SUM(order_items.quantity) as units_sold, SUM(order_items.total_pence) as revenue_pence')
+            ->groupBy('categories.name')
+            ->orderByDesc('revenue_pence')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, object{brand_name: string, units_sold: int|string, revenue_pence: int|string}>
+     */
+    public function brandPerformance(Carbon $from, Carbon $to, int $limit = 8): Collection
+    {
+        /** @var Collection<int, object{brand_name: string, units_sold: int|string, revenue_pence: int|string}> */
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
+            ->whereIn('orders.payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->selectRaw("COALESCE(brands.name, NULLIF(products.brand, ''), 'Unbranded') as brand_name, SUM(order_items.quantity) as units_sold, SUM(order_items.total_pence) as revenue_pence")
+            ->groupBy('brand_name')
+            ->orderByDesc('revenue_pence')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @return array{expiring_units: int, expiring_value_pence: int}
+     */
+    public function expiringStockSummary(int $days = 30): array
+    {
+        $cutoff = now()->addDays($days)->endOfDay();
+
+        $batches = ProductBatch::query()
+            ->where('status', 'active')
+            ->where('quantity', '>', 0)
+            ->where(function ($q) use ($cutoff): void {
+                $q->where(fn ($sq) => $sq->whereNotNull('best_before_date')->where('best_before_date', '<=', $cutoff))
+                    ->orWhere(fn ($sq) => $sq->whereNotNull('use_by_date')->where('use_by_date', '<=', $cutoff));
+            })
+            ->with('product:id,base_price_pence')
+            ->get();
+
+        $units = 0;
+        $valuePence = 0;
+        foreach ($batches as $batch) {
+            $units += $batch->quantity;
+            $valuePence += $batch->quantity * (int) ($batch->product->base_price_pence ?? 0);
+        }
+
+        return [
+            'expiring_units' => $units,
+            'expiring_value_pence' => $valuePence,
         ];
     }
 

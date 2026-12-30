@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\InventoryMovements;
 
-use App\Filament\Resources\InventoryMovements\Pages\CreateInventoryMovement;
-use App\Filament\Resources\InventoryMovements\Pages\EditInventoryMovement;
 use App\Filament\Resources\InventoryMovements\Pages\ListInventoryMovements;
 use App\Filament\Resources\InventoryMovements\Schemas\InventoryMovementForm;
 use App\Filament\Resources\InventoryMovements\Tables\InventoryMovementsTable;
@@ -15,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class InventoryMovementResource extends Resource
@@ -23,9 +22,24 @@ class InventoryMovementResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBoxArrowDown;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Catalogue';
+    protected static string|UnitEnum|null $navigationGroup = 'Inventory';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 2;
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -48,8 +62,6 @@ class InventoryMovementResource extends Resource
     {
         return [
             'index' => ListInventoryMovements::route('/'),
-            'create' => CreateInventoryMovement::route('/create'),
-            'edit' => EditInventoryMovement::route('/{record}/edit'),
         ];
     }
 }

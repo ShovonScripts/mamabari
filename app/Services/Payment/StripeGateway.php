@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Payment;
 
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\WebhookEvent;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
+use Throwable;
 
 class StripeGateway implements PaymentGateway
 {
@@ -105,27 +109,44 @@ class StripeGateway implements PaymentGateway
             return;
         }
 
+        /** @var array<string, mixed> $object */
+        $object = $event->data->object->toArray();
+        $paymentRef = (string) ($object['payment_intent'] ?? $object['id'] ?? '');
+
         $record = WebhookEvent::query()->updateOrCreate(
             ['event_id' => $event->id],
             [
                 'provider' => 'stripe',
                 'type' => $event->type,
+                'payment_reference' => $paymentRef !== '' ? $paymentRef : null,
+                'status' => 'received',
                 'payload' => ['id' => $event->id, 'type' => $event->type],
             ],
         );
 
-        /** @var array<string, mixed> $object */
-        $object = $event->data->object->toArray();
+        try {
+            match ($event->type) {
+                'payment_intent.succeeded' => $this->handlePaymentSucceeded($object),
+                'payment_intent.payment_failed' => $this->handlePaymentFailed($object),
+                'payment_intent.canceled' => $this->handlePaymentCanceled($object),
+                'charge.refunded' => $this->handleChargeRefunded($object),
+                'refund.updated' => $this->handleRefundUpdated($object),
+                'charge.dispute.created' => Log::warning('Stripe dispute created', ['event_id' => $event->id]),
+                default => null,
+            };
 
-        match ($event->type) {
-            'payment_intent.succeeded' => $this->handlePaymentSucceeded($object),
-            'payment_intent.payment_failed' => $this->handlePaymentFailed($object),
-            'payment_intent.canceled' => $this->handlePaymentCanceled($object),
-            'charge.dispute.created' => Log::warning('Stripe dispute created', ['event_id' => $event->id]),
-            default => null,
-        };
-
-        $record->update(['processed_at' => now()]);
+            $record->update([
+                'status' => 'processed',
+                'error_message' => null,
+                'processed_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            $record->update([
+                'status' => 'failed',
+                'error_message' => $e->getMessage(),
+            ]);
+            throw $e;
+        }
     }
 
     /**
@@ -143,7 +164,7 @@ class StripeGateway implements PaymentGateway
         $payment->update([
             'status' => PaymentStatus::Succeeded,
             'method' => is_array($intent['payment_method_types'] ?? null) ? (string) ($intent['payment_method_types'][0] ?? 'card') : 'card',
-            'paid_at' => now(),
+            'paid_at' => $payment->paid_at ?? now(),
         ]);
 
         $this->orderService->markPaid($payment->order);
@@ -161,6 +182,11 @@ class StripeGateway implements PaymentGateway
             return;
         }
 
+        // Ignore out-of-order failure event if payment already succeeded
+        if ($payment->status === PaymentStatus::Succeeded) {
+            return;
+        }
+
         $payment->update(['status' => PaymentStatus::Failed]);
         $payment->order->update(['payment_status' => PaymentStatus::Failed]);
     }
@@ -173,12 +199,81 @@ class StripeGateway implements PaymentGateway
         $paymentId = (string) ($intent['id'] ?? '');
         $payment = Payment::query()->with('order')->where('provider_payment_id', $paymentId)->first();
 
-        if ($payment === null) {
+        if ($payment === null || $payment->status === PaymentStatus::Succeeded) {
             return;
         }
 
         $payment->update(['status' => PaymentStatus::Cancelled]);
         $this->orderService->cancel($payment->order, null, 'Payment cancelled.');
+    }
+
+    /**
+     * Synchronize refund records and order payment status on Stripe charge.refunded webhook (idempotent).
+     *
+     * @param  array<string, mixed>  $charge
+     */
+    private function handleChargeRefunded(array $charge): void
+    {
+        $paymentIntentId = (string) ($charge['payment_intent'] ?? '');
+        if ($paymentIntentId === '') {
+            return;
+        }
+
+        $payment = Payment::query()->with('order')->where('provider_payment_id', $paymentIntentId)->first();
+        if ($payment === null) {
+            return;
+        }
+
+        $amountRefunded = (int) ($charge['amount_refunded'] ?? 0);
+        $refundList = is_array($charge['refunds']['data'] ?? null) ? $charge['refunds']['data'] : [];
+
+        DB::transaction(function () use ($payment, $amountRefunded, $refundList): void {
+            foreach ($refundList as $rf) {
+                if (! is_array($rf) || empty($rf['id'])) {
+                    continue;
+                }
+
+                Refund::query()->updateOrCreate(
+                    ['provider_refund_id' => (string) $rf['id']],
+                    [
+                        'payment_id' => $payment->id,
+                        'order_id' => $payment->order_id,
+                        'amount_pence' => (int) ($rf['amount'] ?? 0),
+                        'status' => (string) ($rf['status'] ?? 'succeeded'),
+                        'reason' => isset($rf['reason']) ? (string) $rf['reason'] : 'Stripe refund',
+                    ],
+                );
+            }
+
+            $totalRecorded = max($amountRefunded, (int) $payment->order->refunds()->sum('amount_pence'));
+            $isFullRefund = $totalRecorded >= $payment->amount_pence && $payment->amount_pence > 0;
+
+            $payment->order->update([
+                'payment_status' => $isFullRefund ? PaymentStatus::Refunded : PaymentStatus::PartiallyRefunded,
+                'status' => $isFullRefund ? OrderStatus::Refunded : $payment->order->status,
+            ]);
+        });
+    }
+
+    /**
+     * Update an existing refund record when Stripe sends refund.updated.
+     *
+     * @param  array<string, mixed>  $refundObj
+     */
+    private function handleRefundUpdated(array $refundObj): void
+    {
+        $refundId = (string) ($refundObj['id'] ?? '');
+        if ($refundId === '') {
+            return;
+        }
+
+        $refund = Refund::query()->with('order')->where('provider_refund_id', $refundId)->first();
+        if ($refund === null) {
+            return;
+        }
+
+        $newStatus = (string) ($refundObj['status'] ?? $refund->status);
+        $refund->update(['status' => $newStatus]);
     }
 
     private function client(): StripeClient

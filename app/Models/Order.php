@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -31,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $coupon_code
  * @property ?string $shipping_method_name
  * @property ?string $customer_note
+ * @property ?string $admin_note
  * @property ?Carbon $placed_at
  * @property ?Carbon $paid_at
  * @property ?Carbon $cancelled_at
@@ -39,7 +42,17 @@ use Illuminate\Support\Carbon;
  */
 class Order extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('orders')
+            ->logOnly(['status', 'payment_status', 'fulfilment_status', 'total_pence'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $fillable = [
         'number',
@@ -57,6 +70,7 @@ class Order extends Model
         'coupon_code',
         'shipping_method_name',
         'customer_note',
+        'admin_note',
         'placed_at',
         'paid_at',
         'cancelled_at',

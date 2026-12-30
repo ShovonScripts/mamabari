@@ -30,6 +30,13 @@ class NotificationSettings extends Page
 
     public string $activeTab = 'telegram';
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasRole('super_admin') || $user->can('manage_settings'));
+    }
+
     // Telegram settings
     public bool $telegram_enabled = false;
 
