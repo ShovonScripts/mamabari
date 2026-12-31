@@ -16,6 +16,8 @@ class SendTelegramNotificationJob implements ShouldQueue
 
     public int $tries = 3;
 
+    public int $timeout = 30;
+
     /**
      * @var list<int>
      */

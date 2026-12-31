@@ -49,36 +49,43 @@ class HandleInertiaRequests extends Middleware
                 'address' => (string) $settings->get('store_address', '14 Brick Lane, London, E1 6RF, United Kingdom'),
                 'free_shipping_threshold_pence' => is_numeric($threshold = $settings->get('free_shipping_threshold_pence', 6000)) ? (int) $threshold : 6000,
             ],
-            'popupBanner' => fn (): ?array => Cache::remember(
-                Banner::POPUP_CACHE_KEY,
-                now()->addMinutes(5),
-                static function (): ?array {
-                    $banner = Banner::query()
-                        ->live()
-                        ->where('placement', 'popup')
-                        ->whereNotNull('image')
-                        ->orderBy('sort_order')
-                        ->first();
+            'popupBanner' => function (): ?array {
+                /** @var array{banner: ?array<string, mixed>} $cached */
+                $cached = Cache::remember(
+                    Banner::POPUP_CACHE_KEY,
+                    now()->addMinutes(5),
+                    static function (): array {
+                        $banner = Banner::query()
+                            ->live()
+                            ->where('placement', 'popup')
+                            ->whereNotNull('image')
+                            ->orderBy('sort_order')
+                            ->first();
 
-                    if ($banner === null || empty($banner->image)) {
-                        return null;
-                    }
+                        if ($banner === null || empty($banner->image)) {
+                            return ['banner' => null];
+                        }
 
-                    $imageUrl = str_starts_with($banner->image, 'http://') || str_starts_with($banner->image, 'https://') || str_starts_with($banner->image, '/')
-                        ? $banner->image
-                        : '/storage/'.ltrim($banner->image, '/');
+                        $imageUrl = str_starts_with($banner->image, 'http://') || str_starts_with($banner->image, 'https://') || str_starts_with($banner->image, '/')
+                            ? $banner->image
+                            : '/storage/'.ltrim($banner->image, '/');
 
-                    return [
-                        'id' => $banner->id,
-                        'title' => $banner->title,
-                        'subtitle' => $banner->subtitle,
-                        'cta_label' => $banner->cta_label,
-                        'cta_url' => $banner->cta_url,
-                        'image_url' => $imageUrl,
-                        'version' => $banner->updated_at->timestamp ?? 1,
-                    ];
-                },
-            ),
+                        return [
+                            'banner' => [
+                                'id' => $banner->id,
+                                'title' => $banner->title,
+                                'subtitle' => $banner->subtitle,
+                                'cta_label' => $banner->cta_label,
+                                'cta_url' => $banner->cta_url,
+                                'image_url' => $imageUrl,
+                                'version' => $banner->updated_at->timestamp ?? 1,
+                            ],
+                        ];
+                    },
+                );
+
+                return $cached['banner'];
+            },
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

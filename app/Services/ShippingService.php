@@ -13,6 +13,7 @@ class ShippingService
 {
     public function __construct(
         private readonly SettingsService $settings,
+        private readonly StorefrontCacheService $storefrontCache,
     ) {}
 
     public function resolveZone(string $postcode): ?ShippingZone
@@ -20,10 +21,7 @@ class ShippingService
         $clean = strtoupper(trim($postcode));
         $outward = UkPostcode::isValid($clean) ? UkPostcode::outwardCode($clean) : $clean;
 
-        $zones = ShippingZone::query()
-            ->where('is_active', true)
-            ->with(['postcodes', 'methods' => fn ($q) => $q->where('is_active', true)->with('rates')->orderBy('sort_order')])
-            ->get();
+        $zones = $this->storefrontCache->shippingZones();
 
         $bestMatch = null;
         $bestLength = 0;

@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
-use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Services\CatalogueQueryService;
+use App\Services\StorefrontCacheService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +18,7 @@ class CatalogueController extends Controller
 {
     public function __construct(
         private readonly CatalogueQueryService $catalogue,
+        private readonly StorefrontCacheService $storefrontCache,
     ) {}
 
     public function index(Request $request): Response
@@ -60,24 +61,8 @@ class CatalogueController extends Controller
         $filters = $request->only(['q', 'category', 'brand', 'min_price', 'max_price', 'in_stock', 'on_sale', 'rating', 'sort', 'attr']);
         $paginator = $this->catalogue->list($filters, $category);
 
-        $categories = Category::query()
-            ->active()
-            ->whereNull('parent_id')
-            ->with(['children' => fn ($q) => $q->active()->orderBy('sort_order')])
-            ->orderBy('sort_order')
-            ->get(['id', 'name', 'slug']);
-
-        $filterableAttributes = $this->catalogue->filterableAttributes()->map(fn (Attribute $attr): array => [
-            'id' => $attr->id,
-            'name' => $attr->name,
-            'slug' => $attr->slug,
-            'values' => $attr->values->map(fn ($v): array => [
-                'id' => $v->id,
-                'value' => $v->value,
-                'slug' => $v->slug,
-                'colour_hex' => $v->colour_hex,
-            ])->values()->all(),
-        ])->values()->all();
+        $categories = $this->storefrontCache->categoryTree();
+        $filterableAttributes = $this->storefrontCache->filterableAttributes();
 
         return Inertia::render('Shop/Index', [
             'title' => $title,

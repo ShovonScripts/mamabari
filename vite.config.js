@@ -24,6 +24,25 @@ export default defineConfig({
             '@': '/resources/js',
         },
     },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (
+                        id.includes('node_modules/vue/') ||
+                        id.includes('node_modules/@vue/') ||
+                        id.includes('node_modules/@inertiajs/') ||
+                        id.includes('node_modules/pinia/')
+                    ) {
+                        return 'vendor-core';
+                    }
+                    if (id.includes('node_modules/lucide-vue-next/')) {
+                        return 'vendor-icons';
+                    }
+                },
+            },
+        },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

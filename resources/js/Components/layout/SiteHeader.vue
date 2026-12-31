@@ -399,6 +399,10 @@ const navLinks = [
                                     v-if="item.image_url"
                                     :src="item.image_url"
                                     :alt="item.name"
+                                    width="40"
+                                    height="48"
+                                    loading="lazy"
+                                    decoding="async"
                                     class="bg-sand h-12 w-10 shrink-0 rounded object-cover"
                                 />
                                 <span class="text-ink truncate text-sm font-medium">{{
@@ -468,6 +472,10 @@ const navLinks = [
                             v-if="item.image_url"
                             :src="item.image_url"
                             :alt="item.name"
+                            width="48"
+                            height="64"
+                            loading="lazy"
+                            decoding="async"
                             class="bg-sand h-16 w-12 shrink-0 rounded-lg object-cover"
                         />
                         <div class="min-w-0">

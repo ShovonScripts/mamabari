@@ -17,6 +17,18 @@ class ContactMessageReplyMail extends Mailable implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    public int $tries = 3;
+
+    public int $timeout = 60;
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [10, 30, 60];
+    }
+
     public function __construct(
         public readonly ContactMessage $contactMessage,
         public readonly string $replySubject,

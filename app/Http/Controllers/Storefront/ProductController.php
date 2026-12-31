@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\HtmlSanitizer;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,7 +104,7 @@ class ProductController extends Controller
                 'brand' => $product->brand,
                 'sku' => $product->sku,
                 'short_description' => $product->short_description,
-                'description' => $product->description,
+                'description' => HtmlSanitizer::clean($product->description),
                 'base_price_pence' => $product->base_price_pence,
                 'compare_at_price_pence' => $product->compare_at_price_pence,
                 'track_inventory' => $product->track_inventory,
@@ -125,7 +126,7 @@ class ProductController extends Controller
                 ] : null,
                 'size_guide' => $product->sizeGuide ? [
                     'name' => $product->sizeGuide->name,
-                    'content' => $product->sizeGuide->content,
+                    'content' => HtmlSanitizer::clean($product->sizeGuide->content),
                 ] : null,
                 'food_info' => $product->is_food_product ? [
                     'net_weight' => $product->net_weight,

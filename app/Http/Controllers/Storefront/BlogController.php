@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -86,7 +87,7 @@ class BlogController extends Controller
                 'category' => $post->category,
                 'tags' => $post->tags ?? [],
                 'excerpt' => $post->excerpt,
-                'content' => $post->content,
+                'content' => HtmlSanitizer::clean($post->content),
                 'featured_image' => $post->featured_image ? '/storage/'.$post->featured_image : null,
                 'author_name' => $post->author?->name,
                 'published_at' => $post->published_at?->format('j M Y'),

@@ -345,6 +345,8 @@ function categoryStyle(slug: string): {
                             v-if="combo.image_url"
                             :src="combo.image_url"
                             :alt="combo.title"
+                            width="384"
+                            height="240"
                             loading="lazy"
                             decoding="async"
                             class="h-full w-full object-cover"

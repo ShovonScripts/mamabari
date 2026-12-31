@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Enums\PaymentStatus;
 use App\Models\Coupon;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\Refund;
@@ -22,15 +21,19 @@ class ReportService
      */
     public function salesSummary(Carbon $from, Carbon $to): array
     {
-        $orders = Order::query()
+        /** @var object{orders_count: int|string|null, revenue_pence: int|string|null, discount_pence: int|string|null, shipping_pence: int|string|null, vat_pence: int|string|null}|null $agg */
+        $agg = DB::table('orders')
+            ->whereNull('deleted_at')
             ->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
-            ->whereBetween('placed_at', [$from, $to]);
+            ->whereBetween('placed_at', [$from, $to])
+            ->selectRaw('COUNT(*) as orders_count, COALESCE(SUM(total_pence), 0) as revenue_pence, COALESCE(SUM(discount_pence), 0) as discount_pence, COALESCE(SUM(shipping_pence), 0) as shipping_pence, COALESCE(SUM(tax_pence), 0) as vat_pence')
+            ->first();
 
-        $count = (int) $orders->count();
-        $revenue = (int) (clone $orders)->sum('total_pence');
-        $discount = (int) (clone $orders)->sum('discount_pence');
-        $shipping = (int) (clone $orders)->sum('shipping_pence');
-        $vat = (int) (clone $orders)->sum('tax_pence');
+        $count = (int) ($agg->orders_count ?? 0);
+        $revenue = (int) ($agg->revenue_pence ?? 0);
+        $discount = (int) ($agg->discount_pence ?? 0);
+        $shipping = (int) ($agg->shipping_pence ?? 0);
+        $vat = (int) ($agg->vat_pence ?? 0);
 
         $refunds = (int) Refund::query()
             ->where('status', 'succeeded')
@@ -69,28 +72,25 @@ class ReportService
      */
     public function estimatedGrossProfit(Carbon $from, Carbon $to): array
     {
-        $items = OrderItem::query()
-            ->whereHas('order', fn ($q) => $q
-                ->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
-                ->whereBetween('placed_at', [$from, $to]))
-            ->whereHas('product', fn ($q) => $q->whereNotNull('cost_price_pence'))
-            ->with('product:id,cost_price_pence')
-            ->get(['id', 'product_id', 'quantity', 'total_pence', 'tax_pence']);
+        /** @var object{costed_revenue_pence: int|string|null, estimated_cogs_pence: int|string|null, costed_items_count: int|string|null}|null $agg */
+        $agg = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->whereNull('orders.deleted_at')
+            ->whereIn('orders.payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->whereNotNull('products.cost_price_pence')
+            ->selectRaw('COALESCE(SUM(GREATEST(0, order_items.total_pence - order_items.tax_pence)), 0) as costed_revenue_pence, COALESCE(SUM(products.cost_price_pence * order_items.quantity), 0) as estimated_cogs_pence, COUNT(*) as costed_items_count')
+            ->first();
 
-        $costedRevenue = 0;
-        $estimatedCogs = 0;
-
-        foreach ($items as $item) {
-            $cost = (int) ($item->product->cost_price_pence ?? 0);
-            $costedRevenue += max(0, $item->total_pence - $item->tax_pence);
-            $estimatedCogs += $cost * $item->quantity;
-        }
+        $costedRevenue = (int) ($agg->costed_revenue_pence ?? 0);
+        $estimatedCogs = (int) ($agg->estimated_cogs_pence ?? 0);
 
         return [
             'costed_revenue_pence' => $costedRevenue,
             'estimated_cogs_pence' => $estimatedCogs,
             'estimated_gross_profit_pence' => $costedRevenue - $estimatedCogs,
-            'costed_items_count' => $items->count(),
+            'costed_items_count' => (int) ($agg->costed_items_count ?? 0),
         ];
     }
 
@@ -168,13 +168,14 @@ class ReportService
     public function vatBreakdown(Carbon $from, Carbon $to): Collection
     {
         /** @var Collection<int, object{tax_rate_bps: int, total_gross_pence: int|string, total_vat_pence: int|string}> */
-        return OrderItem::query()
-            ->whereHas('order', fn ($q) => $q
-                ->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
-                ->whereBetween('placed_at', [$from, $to]))
-            ->selectRaw('tax_rate_bps, SUM(total_pence) as total_gross_pence, SUM(tax_pence) as total_vat_pence')
-            ->groupBy('tax_rate_bps')
-            ->orderByDesc('tax_rate_bps')
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereNull('orders.deleted_at')
+            ->whereIn('orders.payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->selectRaw('order_items.tax_rate_bps, SUM(order_items.total_pence) as total_gross_pence, SUM(order_items.tax_pence) as total_vat_pence')
+            ->groupBy('order_items.tax_rate_bps')
+            ->orderByDesc('order_items.tax_rate_bps')
             ->get();
     }
 
@@ -184,10 +185,12 @@ class ReportService
     public function topProducts(int $limit = 10): Collection
     {
         /** @var Collection<int, object{name: string, sku: ?string, units_sold: int|string, revenue_pence: int|string}> */
-        return OrderItem::query()
-            ->whereHas('order', fn ($q) => $q->whereIn('payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value]))
-            ->selectRaw('name, sku, SUM(quantity) as units_sold, SUM(total_pence) as revenue_pence')
-            ->groupBy('name', 'sku')
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereNull('orders.deleted_at')
+            ->whereIn('orders.payment_status', [PaymentStatus::Succeeded->value, PaymentStatus::PartiallyRefunded->value])
+            ->selectRaw('order_items.name, order_items.sku, SUM(order_items.quantity) as units_sold, SUM(order_items.total_pence) as revenue_pence')
+            ->groupBy('order_items.name', 'order_items.sku')
             ->orderByDesc('revenue_pence')
             ->limit($limit)
             ->get();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { Heart, ImageOff, ShoppingBag } from 'lucide-vue-next';
 import type { ProductCardItem } from '@/types/catalogue';
@@ -18,10 +18,17 @@ const page = usePage<{
 }>();
 const toast = useToast();
 
-const isWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
+const serverWishlisted = computed(() => (page.props.wishlistIds ?? []).includes(props.product.id));
+const optimisticWishlisted = ref<boolean | null>(null);
+const wishlistBusy = ref(false);
+const isWishlisted = computed(() => optimisticWishlisted.value ?? serverWishlisted.value);
 const adding = ref(false);
 const imageFailed = ref(false);
 const hoverImageFailed = ref(false);
+
+watch(serverWishlisted, () => {
+    optimisticWishlisted.value = null;
+});
 
 function toggleWishlist(): void {
     if (!page.props.auth.user) {
@@ -30,7 +37,28 @@ function toggleWishlist(): void {
         return;
     }
 
-    router.post(`/wishlist/${props.product.id}`, {}, { preserveScroll: true });
+    if (wishlistBusy.value) {
+        return;
+    }
+
+    const previous = isWishlisted.value;
+    optimisticWishlisted.value = !previous;
+    wishlistBusy.value = true;
+
+    router.post(
+        `/wishlist/${props.product.id}`,
+        {},
+        {
+            preserveScroll: true,
+            onError: () => {
+                optimisticWishlisted.value = previous;
+                toast.error('Could not update your wishlist. Please try again.');
+            },
+            onFinish: () => {
+                wishlistBusy.value = false;
+            },
+        },
+    );
 }
 
 function quickAdd(): void {
@@ -111,7 +139,9 @@ function quickAdd(): void {
 
             <button
                 type="button"
-                class="bg-paper/95 text-ink hover:text-brand-red border-line/80 absolute top-2.5 right-2.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-[color,transform,background-color] duration-150 active:scale-[0.94]"
+                :disabled="wishlistBusy"
+                :aria-pressed="isWishlisted"
+                class="bg-paper/95 text-ink hover:text-brand-red border-line/80 absolute top-2.5 right-2.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-[color,transform,background-color] duration-150 active:scale-[0.94] disabled:opacity-70"
                 :aria-label="isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'"
                 @click.prevent="toggleWishlist"
             >

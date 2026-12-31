@@ -12,6 +12,13 @@ class SettingsService
     private const CACHE_KEY = 'mamabari.settings.all';
 
     /**
+     * Per-request in-memory memoization to avoid repeated database cache reads.
+     *
+     * @var array<string, array{value: mixed, group: string}>|null
+     */
+    private ?array $memoized = null;
+
+    /**
      * Get a setting value by key, returning $default if not found.
      */
     public function get(string $key, mixed $default = null): mixed
@@ -59,8 +66,12 @@ class SettingsService
      */
     public function all(): array
     {
-        /** @var array<string, array{value: mixed, group: string}> */
-        return Cache::rememberForever(self::CACHE_KEY, static function (): array {
+        if ($this->memoized !== null) {
+            return $this->memoized;
+        }
+
+        /** @var array<string, array{value: mixed, group: string}> $resolved */
+        $resolved = Cache::rememberForever(self::CACHE_KEY, static function (): array {
             $items = [];
 
             foreach (Setting::query()->get(['key', 'value', 'group']) as $setting) {
@@ -72,10 +83,13 @@ class SettingsService
 
             return $items;
         });
+
+        return $this->memoized = $resolved;
     }
 
     public function forgetCache(): void
     {
+        $this->memoized = null;
         Cache::forget(self::CACHE_KEY);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Support\HtmlSanitizer;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +23,7 @@ class PageController extends Controller
             'page' => [
                 'title' => $page->title,
                 'slug' => $page->slug,
-                'content' => $page->content,
+                'content' => HtmlSanitizer::clean($page->content),
                 'meta_title' => $page->meta_title ?: $page->title,
                 'meta_description' => $page->meta_description,
             ],

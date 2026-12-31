@@ -37,19 +37,19 @@ Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
 Route::get('/combos', [ComboController::class, 'index'])->name('combos.index');
-Route::post('/combos/{slug}/add', [ComboController::class, 'addToBasket'])->name('combos.add');
+Route::post('/combos/{slug}/add', [ComboController::class, 'addToBasket'])->middleware('throttle:20,1')->name('combos.add');
 
 // Basket (Guest + Authenticated)
 Route::get('/basket', [BasketController::class, 'index'])->name('basket.index');
 Route::post('/basket/items', [BasketController::class, 'store'])->name('basket.items.store');
 Route::patch('/basket/items/{item}', [BasketController::class, 'update'])->name('basket.items.update');
 Route::delete('/basket/items/{item}', [BasketController::class, 'destroy'])->name('basket.items.destroy');
-Route::post('/basket/coupon', [BasketController::class, 'applyCoupon'])->name('basket.coupon.apply');
+Route::post('/basket/coupon', [BasketController::class, 'applyCoupon'])->middleware('throttle:15,1')->name('basket.coupon.apply');
 Route::delete('/basket/coupon', [BasketController::class, 'removeCoupon'])->name('basket.coupon.remove');
 
 // Checkout & Order Tracking
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:15,1')->name('checkout.store');
 Route::get('/checkout/complete', [CheckoutController::class, 'complete'])->name('checkout.complete');
 Route::get('/checkout/status/{number}', [CheckoutController::class, 'status'])->middleware('throttle:30,1')->name('checkout.status');
 Route::get('/track-order', [OrderTrackingController::class, 'index'])->name('orders.track');
@@ -110,7 +110,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('account')->name('account.')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::patch('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
-        Route::get('/export-data', [DashboardController::class, 'exportData'])->name('export-data');
+        Route::get('/export-data', [DashboardController::class, 'exportData'])->middleware('throttle:5,1')->name('export-data');
         Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::post('/addresses', [AddressController::class, 'store'])->name('addresses.store');
         Route::patch('/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');
@@ -118,9 +118,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->name('orders.show');
         Route::get('/orders/{number}/invoice', [AccountOrderController::class, 'invoice'])->name('orders.invoice');
-        Route::post('/orders/{number}/returns', [ReturnController::class, 'store'])->name('orders.returns.store');
+        Route::post('/orders/{number}/returns', [ReturnController::class, 'store'])->middleware('throttle:10,1')->name('orders.returns.store');
     });
 
     // Product Reviews
-    Route::post('/products/{slug}/reviews', [ReviewController::class, 'store'])->name('products.reviews.store');
+    Route::post('/products/{slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('products.reviews.store');
 });

@@ -122,6 +122,10 @@ function removeCoupon(): void {
                                     v-if="item.image_url"
                                     :src="item.image_url"
                                     :alt="item.name"
+                                    width="80"
+                                    height="96"
+                                    loading="lazy"
+                                    decoding="async"
                                     class="bg-sand h-24 w-20 rounded-lg object-cover"
                                 />
                                 <div
