@@ -13,7 +13,8 @@ it('sends hardened security headers on storefront responses', function (): void 
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
         ->assertHeader('X-Permitted-Cross-Domain-Policies', 'none')
-        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+        ->assertHeader('Content-Security-Policy-Report-Only');
 });
 
 it('sanitizes rich-text HTML on published CMS pages', function (): void {
